@@ -155,7 +155,8 @@ describe("Pager", () => {
 
 // Единый вид списков (17.11.2026): страница записей — общий ListPage в серверном
 // режиме. Догрузка — по прокрутке (IntersectionObserver), без кнопок страниц.
-let ioCallback: ((entries: { isIntersecting: boolean }[]) => void) | null = null;
+let ioCallback: ((entries: { isIntersecting: boolean }[]) => void) | null =
+  null;
 beforeEach(() => {
   ioCallback = null;
   vi.stubGlobal(
@@ -220,10 +221,23 @@ describe("FormRecordsPage", () => {
       />,
     );
     expect(await screen.findByText("Запись 1")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Финансовые модели");
-    expect(screen.getByText("Бюджеты контрактов · 2 записи")).toBeInTheDocument();
-    expect(heads()).toEqual(["№", "Название", "Бюджет", "Ответственный", "Статус", "Обновлено"]);
-    expect(screen.getByRole("button", { name: "Настроить колонки" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Финансовые модели",
+    );
+    expect(
+      screen.getByText("Бюджеты контрактов · 2 записи"),
+    ).toBeInTheDocument();
+    expect(heads()).toEqual([
+      "№",
+      "Название",
+      "Бюджет",
+      "Ответственный",
+      "Статус",
+      "Обновлено",
+    ]);
+    expect(
+      screen.getByRole("button", { name: "Настроить колонки" }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/1\s000\s000\s₽/)).toBeInTheDocument();
     expect(screen.getAllByText("Иван Петров")).toHaveLength(2);
     expect(list).toHaveBeenCalledWith(
@@ -252,7 +266,9 @@ describe("FormRecordsPage", () => {
       "href",
       "/api/v1/forms/form-1/export.csv",
     );
-    expect(screen.getByRole("button", { name: "Синхронизировать с Pyrus" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Синхронизировать с Pyrus" }),
+    ).toBeInTheDocument();
   });
 
   it("виды: вкладка «На контроле» уходит на сервер, счётчик у выбранной", async () => {
@@ -273,7 +289,10 @@ describe("FormRecordsPage", () => {
     );
     await screen.findByText("Запись 1");
     const tabs = screen.getAllByRole("tab");
-    expect(tabs.map((t) => t.textContent)).toEqual(["Все записи2", "На контроле"]);
+    expect(tabs.map((t) => t.textContent)).toEqual([
+      "Все записи2",
+      "На контроле",
+    ]);
     await user.click(tabs[1]!);
     expect(onViewChange).toHaveBeenCalledWith("watch");
     await waitFor(() =>
@@ -296,21 +315,34 @@ describe("FormRecordsPage", () => {
         expect.objectContaining({ search: "Ло", page: 1 }),
       ),
     );
-    expect(list.mock.calls.some((c) => (c[1] as { search?: string }).search === "Л")).toBe(false);
+    expect(
+      list.mock.calls.some((c) => (c[1] as { search?: string }).search === "Л"),
+    ).toBe(false);
   });
 
   it("по умолчанию фильтр — как у «Оборудования»: условия в строке поиска, панель по щелчку", async () => {
     const { api } = mockApi();
     render(<FormRecordsPage form={form} schema={schema} api={api} ctx={ctx} />);
     await screen.findByText("Запись 1");
-    expect(screen.getByPlaceholderText("Поиск по названию")).toHaveAttribute("aria-haspopup", "dialog");
+    expect(screen.getByPlaceholderText("Поиск по названию")).toHaveAttribute(
+      "aria-haspopup",
+      "dialog",
+    );
     expect(screen.queryByRole("button", { name: "Фильтр" })).toBeNull();
   });
 
   it("плашки (filterVariant=chips): статус и поле-список уходят на сервер", async () => {
     const user = userEvent.setup();
     const { api, list } = mockApi();
-    render(<FormRecordsPage form={form} schema={schema} api={api} ctx={ctx} filterVariant="chips" />);
+    render(
+      <FormRecordsPage
+        form={form}
+        schema={schema}
+        api={api}
+        ctx={ctx}
+        filterVariant="chips"
+      />,
+    );
     await screen.findByText("Запись 1");
     await user.click(screen.getByRole("button", { name: "Фильтр" }));
     await user.click(screen.getByRole("menuitem", { name: "Статус" }));
@@ -325,19 +357,31 @@ describe("FormRecordsPage", () => {
 
   it("низ списка виден — следующая порция с сервера дописывается", async () => {
     const list = vi.fn(async (_id: string, q: { page?: number }) =>
-      q.page === 2 ? { data: [rec(3)], total: 3 } : { data: [rec(1), rec(2)], total: 3 },
+      q.page === 2
+        ? { data: [rec(3)], total: 3 }
+        : { data: [rec(1), rec(2)], total: 3 },
     );
     const { api } = mockApi({ list });
-    render(<FormRecordsPage form={form} schema={schema} api={api} pageSize={2} />);
+    render(
+      <FormRecordsPage form={form} schema={schema} api={api} pageSize={2} />,
+    );
     await screen.findByText("Запись 1");
-    expect(screen.queryByRole("button", { name: "Следующая страница" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Следующая страница" }),
+    ).toBeNull();
     await waitFor(() => {
       act(() => ioCallback?.([{ isIntersecting: true }]));
-      expect(list).toHaveBeenCalledWith("form-1", expect.objectContaining({ page: 2 }));
+      expect(list).toHaveBeenCalledWith(
+        "form-1",
+        expect.objectContaining({ page: 2 }),
+      );
     });
     expect(await screen.findByText("Запись 3")).toBeInTheDocument();
     expect(screen.getByText("Запись 1")).toBeInTheDocument();
-    expect(list).toHaveBeenLastCalledWith("form-1", expect.objectContaining({ page: 2, limit: 2 }));
+    expect(list).toHaveBeenLastCalledWith(
+      "form-1",
+      expect.objectContaining({ page: 2, limit: 2 }),
+    );
   });
 
   it("выбор строк и массовое действие: флажки, панель", async () => {
@@ -358,9 +402,9 @@ describe("FormRecordsPage", () => {
     await screen.findByText("Запись 1");
     await user.click(screen.getAllByLabelText("Выбрать строку")[0]!);
     expect(onOpen).not.toHaveBeenCalled();
-    expect(screen.getByRole("toolbar", { name: "Действия с выбранными" })).toHaveTextContent(
-      "Выбрано: 1",
-    );
+    expect(
+      screen.getByRole("toolbar", { name: "Действия с выбранными" }),
+    ).toHaveTextContent("Выбрано: 1");
     await user.click(screen.getByRole("button", { name: "Удалить" }));
     expect(onRun).toHaveBeenCalledWith(["r1"], undefined);
   });
@@ -372,8 +416,12 @@ describe("FormRecordsPage", () => {
         throw new FormsApiError(403, "forbidden");
       }),
     });
-    const { unmount } = render(<FormRecordsPage form={form} schema={schema} api={forbidden.api} />);
-    expect(await screen.findByText(/Нет доступа к записям/)).toBeInTheDocument();
+    const { unmount } = render(
+      <FormRecordsPage form={form} schema={schema} api={forbidden.api} />,
+    );
+    expect(
+      await screen.findByText(/Нет доступа к записям/),
+    ).toBeInTheDocument();
     unmount();
 
     let calls = 0;
@@ -385,7 +433,9 @@ describe("FormRecordsPage", () => {
       }),
     });
     render(<FormRecordsPage form={form} schema={schema} api={flaky.api} />);
-    expect(await screen.findByText(/Сервис временно недоступен/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Сервис временно недоступен/),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/Нет доступа к записям/)).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Повторить" }));
     expect(await screen.findByText("Запись 1")).toBeInTheDocument();
@@ -397,10 +447,18 @@ describe("FormRecordsPage", () => {
     });
     const onCreate = vi.fn();
     const { rerender } = render(
-      <FormRecordsPage form={form} schema={schema} api={api} canCreate onCreate={onCreate} />,
+      <FormRecordsPage
+        form={form}
+        schema={schema}
+        api={api}
+        canCreate
+        onCreate={onCreate}
+      />,
     );
     expect(await screen.findByText("Пока нет записей")).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /Создать/ }).length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByRole("button", { name: /Создать/ }).length,
+    ).toBeGreaterThan(0);
 
     rerender(
       <FormRecordsPage
@@ -412,7 +470,9 @@ describe("FormRecordsPage", () => {
       />,
     );
     expect(await screen.findByText(/Форма в архиве/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Создать/ })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Создать/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("поиск без результата → «Ничего не найдено» и «Показать все строки»", async () => {
@@ -431,7 +491,9 @@ describe("FormRecordsPage", () => {
   it("шестерёнка в шапке таблицы скрывает колонку и запоминает выбор", async () => {
     const user = userEvent.setup();
     const { api } = mockApi();
-    const { unmount } = render(<FormRecordsPage form={form} schema={schema} api={api} />);
+    const { unmount } = render(
+      <FormRecordsPage form={form} schema={schema} api={api} />,
+    );
     await screen.findByText("Запись 1");
     await user.click(screen.getByRole("button", { name: "Настроить колонки" }));
     const dlg = screen.getByRole("dialog");
@@ -502,7 +564,9 @@ describe("FormRecordView — с лентой: общая карточка зап
     expect(talk).toHaveTextContent("Лента записи");
     // Шапка записи — над панелями, а не внутри полей; номер — чипом.
     expect(within(fields).queryByRole("heading", { level: 1 })).toBeNull();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Запись 1");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Запись 1",
+    );
     expect(screen.getByText("№1")).toBeInTheDocument();
     rerender(
       <FormRecordView form={form} schema={schema} record={rec(1)} ctx={ctx} />,
@@ -535,10 +599,9 @@ describe("FormRecordView — с лентой: общая карточка зап
     );
     await user.click(screen.getByRole("button", { name: /Редактировать/ }));
     expect(onEdit).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("link", { name: /Открыть в Pyrus/ })).toHaveAttribute(
-      "href",
-      "https://pyrus.com/t#id1",
-    );
+    expect(
+      screen.getByRole("link", { name: /Открыть в Pyrus/ }),
+    ).toHaveAttribute("href", "https://pyrus.com/t#id1");
     await user.click(screen.getByRole("button", { name: "Ещё действия" }));
     await user.click(screen.getByRole("menuitem", { name: "Удалить" }));
     expect(onDelete).toHaveBeenCalledTimes(1);
@@ -552,8 +615,18 @@ describe("FormRecordView — с лентой: общая карточка зап
 describe("FormRecordView — полоса стадий согласования (route_stages, 14.11.2026)", () => {
   const route = {
     steps: [
-      { id: "s1", name: "Руководитель", state: "passed" as const, approvers: [] },
-      { id: "s2", name: "Бухгалтерия", state: "current" as const, approvers: [] },
+      {
+        id: "s1",
+        name: "Руководитель",
+        state: "passed" as const,
+        approvers: [],
+      },
+      {
+        id: "s2",
+        name: "Бухгалтерия",
+        state: "current" as const,
+        approvers: [],
+      },
     ],
     current_step_id: "s2",
     finished: false,
@@ -577,20 +650,24 @@ describe("FormRecordView — полоса стадий согласования 
       .getAllByRole("button")
       .map((b) => b.textContent);
     expect(names).toEqual(["Инициализация", "Руководитель", "Бухгалтерия"]);
-    expect(within(strip).getByRole("button", { name: "Бухгалтерия" })).toHaveAttribute(
-      "aria-current",
-      "step",
-    );
-    expect(within(strip).getByRole("button", { name: "Руководитель" })).toBeDisabled();
+    expect(
+      within(strip).getByRole("button", { name: "Бухгалтерия" }),
+    ).toHaveAttribute("aria-current", "step");
+    expect(
+      within(strip).getByRole("button", { name: "Руководитель" }),
+    ).toBeDisabled();
   });
 
   it("согласование не начато — «Инициализация»; пройдено — последний этап", () => {
-    const { rerender } = render(view({ route: { ...route, current_step_id: null } }));
-    expect(screen.getByRole("button", { name: "Инициализация" })).toHaveAttribute(
-      "aria-current",
-      "step",
+    const { rerender } = render(
+      view({ route: { ...route, current_step_id: null } }),
     );
-    rerender(view({ route: { ...route, current_step_id: null, finished: true } }));
+    expect(
+      screen.getByRole("button", { name: "Инициализация" }),
+    ).toHaveAttribute("aria-current", "step");
+    rerender(
+      view({ route: { ...route, current_step_id: null, finished: true } }),
+    );
     expect(screen.getByRole("button", { name: "Бухгалтерия" })).toHaveAttribute(
       "aria-current",
       "step",
@@ -606,10 +683,18 @@ describe("FormRecordView — полоса стадий согласования 
 
   it("включена, у формы нет маршрута — статусы записи, как у лида (17.11.2026)", () => {
     const empty = { steps: [], current_step_id: null, finished: false };
-    const { rerender } = render(view({ route: empty, record: rec(1, { status: "closed" }) }));
+    const { rerender } = render(
+      view({ route: empty, record: rec(1, { status: "closed" }) }),
+    );
     const strip = screen.getByRole("navigation", { name: "Стадия" });
-    expect(within(strip).getAllByRole("button").map((b) => b.textContent)).toEqual(["Открыта", "Закрыта"]);
-    expect(within(strip).getByRole("button", { name: "Закрыта" })).toHaveAttribute("aria-current", "step");
+    expect(
+      within(strip)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Открыта", "Закрыта"]);
+    expect(
+      within(strip).getByRole("button", { name: "Закрыта" }),
+    ).toHaveAttribute("aria-current", "step");
     // Строки «Статус · Создал · Изменено · Версия формы» в шапке нет (владелец 17.11.2026).
     expect(screen.queryByText(/Версия формы|Создал/)).toBeNull();
     rerender(view({ route: empty, record: rec(1, { status: "review" }) }));
@@ -650,7 +735,9 @@ describe("FormRecordView — правка только на «Инициализ
 
   it("на «Инициализации» «Редактировать» есть; на согласовании и пока маршрут не загружен — нет", () => {
     const { rerender } = render(view(routeAt("current")));
-    expect(screen.getByRole("button", { name: /Редактировать/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Редактировать/ }),
+    ).toBeInTheDocument();
     rerender(view(routeAt("passed")));
     expect(screen.queryByRole("button", { name: /Редактировать/ })).toBeNull();
     rerender(view(null));
@@ -660,14 +747,14 @@ describe("FormRecordView — правка только на «Инициализ
   it("полоса стадий: «Инициализация» из маршрута не дублируется", () => {
     render(view(routeAt("current")));
     const strip = screen.getByRole("navigation", { name: "Стадия" });
-    expect(within(strip).getAllByRole("button").map((b) => b.textContent)).toEqual([
-      "Инициализация",
-      "Руководитель",
-    ]);
-    expect(within(strip).getByRole("button", { name: "Инициализация" })).toHaveAttribute(
-      "aria-current",
-      "step",
-    );
+    expect(
+      within(strip)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Инициализация", "Руководитель"]);
+    expect(
+      within(strip).getByRole("button", { name: "Инициализация" }),
+    ).toHaveAttribute("aria-current", "step");
   });
 });
 
@@ -688,13 +775,24 @@ describe("FormRecordEditor — в карточке записи (layout=card, 17
         onBack={vi.fn()}
       />,
     );
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Новая запись");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Новая запись",
+    );
     expect(screen.queryByText(/Не сохранена|Версия формы/)).toBeNull();
-    expect(screen.getByText("Лента начнётся после создания")).toBeInTheDocument();
+    expect(
+      screen.getByText("Лента начнётся после создания"),
+    ).toBeInTheDocument();
     const strip = screen.getByRole("navigation", { name: "Стадия" });
-    expect(within(strip).getByRole("button", { name: "Открыта" })).toHaveAttribute("aria-current", "step");
-    await user.type(screen.getByRole("textbox", { name: /Название/ }), "Счёт 1");
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Счёт 1");
+    expect(
+      within(strip).getByRole("button", { name: "Открыта" }),
+    ).toHaveAttribute("aria-current", "step");
+    await user.type(
+      screen.getByRole("textbox", { name: /Название/ }),
+      "Счёт 1",
+    );
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Счёт 1",
+    );
     await user.click(screen.getByRole("button", { name: "Создать запись" }));
     await waitFor(() => expect(create).toHaveBeenCalled());
     expect(onSaved).toHaveBeenCalled();
@@ -711,7 +809,9 @@ describe("FormRecordEditor — в карточке записи (layout=card, 17
         layout="card"
         discussion={<div>Лента записи</div>}
         route={{
-          steps: [{ id: "s1", name: "Руководитель", state: "pending", approvers: [] }],
+          steps: [
+            { id: "s1", name: "Руководитель", state: "pending", approvers: [] },
+          ],
           current_step_id: null,
           finished: false,
         }}
@@ -722,8 +822,14 @@ describe("FormRecordEditor — в карточке записи (layout=card, 17
     expect(screen.getByText("Лента записи")).toBeInTheDocument();
     expect(screen.getByText("№1")).toBeInTheDocument();
     const strip = screen.getByRole("navigation", { name: "Стадия" });
-    expect(within(strip).getAllByRole("button").map((b) => b.textContent)).toEqual(["Инициализация", "Руководитель"]);
-    expect(screen.getByRole("button", { name: "Сохранить" })).toBeInTheDocument();
+    expect(
+      within(strip)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Инициализация", "Руководитель"]);
+    expect(
+      screen.getByRole("button", { name: "Сохранить" }),
+    ).toBeInTheDocument();
   });
 });
 
@@ -967,7 +1073,15 @@ describe("FormRecordsPage — колонки хоста и onRowsChange (06.11.2
       />,
     );
     await screen.findByText("Запись 1");
-    expect(heads()).toEqual(["№", "Название", "Бюджет", "Ответственный", "ТеплотаМеню поля", "Статус", "Обновлено"]);
+    expect(heads()).toEqual([
+      "№",
+      "Название",
+      "Бюджет",
+      "Ответственный",
+      "ТеплотаМеню поля",
+      "Статус",
+      "Обновлено",
+    ]);
     expect(screen.queryByText(/Подмена/)).toBeNull();
     expect(screen.getByText("ИИ r1")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Повторить r1" }));
@@ -980,11 +1094,18 @@ describe("FormRecordsPage — колонки хоста и onRowsChange (06.11.2
     const onRowsChange = vi.fn();
     const { api } = mockApi();
     const { rerender } = render(
-      <FormRecordsPage form={form} schema={schema} api={api} onRowsChange={onRowsChange} />,
+      <FormRecordsPage
+        form={form}
+        schema={schema}
+        api={api}
+        onRowsChange={onRowsChange}
+      />,
     );
     await screen.findByText("Запись 1");
     expect(onRowsChange).toHaveBeenCalledTimes(1);
-    expect(onRowsChange.mock.calls[0]![0].map((r: FormRecord) => r.id)).toEqual(["r1", "r2"]);
+    expect(onRowsChange.mock.calls[0]![0].map((r: FormRecord) => r.id)).toEqual(
+      ["r1", "r2"],
+    );
     rerender(
       <FormRecordsPage
         form={form}
@@ -1000,25 +1121,40 @@ describe("FormRecordsPage — колонки хоста и onRowsChange (06.11.2
 
   it("onRowsChange: догрузка и пустой результат поиска — новые вызовы; ошибка — без вызова", async () => {
     const user = userEvent.setup();
-    const list = vi.fn(async (_id: string, q: { page?: number; search?: string }) => {
-      if (q.search === "нет") return { data: [], total: 0 };
-      if (q.search === "ошибка") throw new Error("boom");
-      return q.page === 2 ? { data: [rec(3), rec(4)], total: 4 } : { data: [rec(1), rec(2)], total: 4 };
-    });
+    const list = vi.fn(
+      async (_id: string, q: { page?: number; search?: string }) => {
+        if (q.search === "нет") return { data: [], total: 0 };
+        if (q.search === "ошибка") throw new Error("boom");
+        return q.page === 2
+          ? { data: [rec(3), rec(4)], total: 4 }
+          : { data: [rec(1), rec(2)], total: 4 };
+      },
+    );
     const { api } = mockApi({ list });
     const onRowsChange = vi.fn();
     render(
-      <FormRecordsPage form={form} schema={schema} api={api} pageSize={2} onRowsChange={onRowsChange} />,
+      <FormRecordsPage
+        form={form}
+        schema={schema}
+        api={api}
+        pageSize={2}
+        onRowsChange={onRowsChange}
+      />,
     );
     await screen.findByText("Запись 1");
     // Наблюдатель пересоздаётся после загрузки — сигналим, пока не уйдёт запрос второй порции.
     await waitFor(() => {
       act(() => ioCallback?.([{ isIntersecting: true }]));
-      expect(list).toHaveBeenCalledWith("form-1", expect.objectContaining({ page: 2 }));
+      expect(list).toHaveBeenCalledWith(
+        "form-1",
+        expect.objectContaining({ page: 2 }),
+      );
     });
     await screen.findByText("Запись 3");
     expect(onRowsChange).toHaveBeenCalledTimes(2);
-    expect(onRowsChange.mock.calls[1]![0].map((r: FormRecord) => r.id)).toEqual(["r1", "r2", "r3", "r4"]);
+    expect(onRowsChange.mock.calls[1]![0].map((r: FormRecord) => r.id)).toEqual(
+      ["r1", "r2", "r3", "r4"],
+    );
 
     const search = screen.getByPlaceholderText("Поиск по названию");
     await user.type(search, "нет");
@@ -1038,24 +1174,133 @@ describe("FormRecordEditor — файлы новой записи до сохр�
     const user = userEvent.setup();
     const { api, create } = mockApi();
     const upload = vi.fn(async () => ({
-      id: "file-1", record_id: "", field_id: "scan", name: "счёт.pdf", size: 3, mime: "application/pdf",
-      uploaded_by: "u1", uploaded_at: "2026-11-28T10:00:00Z", deleted_at: null,
+      id: "file-1",
+      record_id: "",
+      field_id: "scan",
+      name: "счёт.pdf",
+      size: 3,
+      mime: "application/pdf",
+      uploaded_by: "u1",
+      uploaded_at: "2026-11-28T10:00:00Z",
+      deleted_at: null,
     }));
-    (api as unknown as { uploads: unknown }).uploads = { upload, fileUrl: vi.fn() };
+    (api as unknown as { uploads: unknown }).uploads = {
+      upload,
+      fileUrl: vi.fn(),
+    };
     const withFile: SchemaDocument = {
       ...schema,
-      fields: [...schema.fields, f({ id: "scan", type: "file", label: "Скан-копия счета" })],
+      fields: [
+        ...schema.fields,
+        f({ id: "scan", type: "file", label: "Скан-копия счета" }),
+      ],
     };
     const { container } = render(
-      <FormRecordEditor form={form} schema={withFile} api={api} onSaved={vi.fn()} onCancel={vi.fn()} />,
+      <FormRecordEditor
+        form={form}
+        schema={withFile}
+        api={api}
+        onSaved={vi.fn()}
+        onCancel={vi.fn()}
+      />,
     );
-    expect(screen.queryByText(/после сохранения записи/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/после сохранения записи/),
+    ).not.toBeInTheDocument();
     await user.type(screen.getByLabelText("Название*"), "Счёт");
-    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
-    await user.upload(input, new File(["abc"], "счёт.pdf", { type: "application/pdf" }));
-    await waitFor(() => expect(upload).toHaveBeenCalledWith("form-1", "scan", expect.any(File)));
+    const input = container.querySelector(
+      'input[type="file"]',
+    ) as HTMLInputElement;
+    await user.upload(
+      input,
+      new File(["abc"], "счёт.pdf", { type: "application/pdf" }),
+    );
+    await waitFor(() =>
+      expect(upload).toHaveBeenCalledWith("form-1", "scan", expect.any(File)),
+    );
     await user.click(screen.getByRole("button", { name: "Создать запись" }));
     await waitFor(() => expect(create).toHaveBeenCalled());
-    expect(create.mock.calls[0][1]).toMatchObject({ data: { name: "Счёт", scan: ["file-1"] } });
+    expect(create.mock.calls[0][1]).toMatchObject({
+      data: { name: "Счёт", scan: ["file-1"] },
+    });
+  });
+});
+
+describe("FormRecordEditor — «Заполнить из счёта» (29.11.2026)", () => {
+  it("кнопкой, только пустые поля; подсказка у заполненных и замечания сервера", async () => {
+    const user = userEvent.setup();
+    const { api, create } = mockApi();
+    const upload = vi.fn(async () => ({
+      id: "file-1",
+      record_id: "",
+      field_id: "scan",
+      name: "счёт.pdf",
+      size: 3,
+      mime: "application/pdf",
+      uploaded_by: "u1",
+      uploaded_at: "2026-11-29T10:00:00Z",
+      deleted_at: null,
+    }));
+    const extract = vi.fn(async () => ({
+      values: { name: "Из счёта", sum: 10000 },
+      counterparty: null,
+      found: { inn: "", source: "local" },
+      notes: [
+        "ИНН поставщика в счёте не найден — выберите контрагента вручную",
+      ],
+    }));
+    (api as unknown as { uploads: unknown }).uploads = {
+      upload,
+      fileUrl: vi.fn(),
+    };
+    (api as unknown as { invoice: unknown }).invoice = { extract };
+    const withFile: SchemaDocument = {
+      ...schema,
+      fields: [
+        ...schema.fields,
+        f({ id: "sum", type: "money", label: "Сумма" }),
+        f({
+          id: "scan",
+          type: "file",
+          label: "Скан-копия счета",
+          config: { invoice: { title: "name", amount: "sum" } },
+        }),
+      ],
+    };
+    const { container } = render(
+      <FormRecordEditor
+        form={form}
+        schema={withFile}
+        api={api}
+        onSaved={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(
+      screen.queryByRole("button", { name: /Заполнить из счёта/ }),
+    ).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText("Название*"), "Мой текст");
+    const input = container.querySelector(
+      'input[type="file"]',
+    ) as HTMLInputElement;
+    await user.upload(
+      input,
+      new File(["abc"], "счёт.pdf", { type: "application/pdf" }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: /Заполнить из счёта/ }),
+    );
+    await waitFor(() =>
+      expect(extract).toHaveBeenCalledWith("form-1", "file-1", undefined),
+    );
+    expect(
+      await screen.findByText(/ИНН поставщика в счёте не найден/),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText(/Заполнено из счёта/).length).toBeGreaterThan(0);
+    await user.click(screen.getByRole("button", { name: "Создать запись" }));
+    await waitFor(() => expect(create).toHaveBeenCalled());
+    expect(create.mock.calls[0][1]).toMatchObject({
+      data: { name: "Мой текст", sum: 10000, scan: ["file-1"] },
+    });
   });
 });

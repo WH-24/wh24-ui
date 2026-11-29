@@ -71,6 +71,17 @@ export interface RenderContext extends FormatContext {
   /** Открыть вложение (получить presigned-URL и перейти). */
   onOpenFile?: (field: Field, fileId: string) => void
   /**
+   * «Заполнить из счёта» (29.11.2026): разобрать файл поля с config.invoice и
+   * поставить найденное в пустые поля. Нет — кнопки нет.
+   */
+  onExtractInvoice?: (field: Field, fileId: string) => void
+  /** Идёт разбор счёта этого поля — кнопка «Разбираю счёт…». */
+  extractingField?: string
+  /** Итог разбора счёта — показывается под кнопкой поля fieldId. */
+  invoiceNote?: { fieldId: string; text: string; tone: 'warn' | 'ok' }
+  /** Поля, заполненные из счёта и ещё не тронутые человеком: подсказка под полем. */
+  autoFilled?: ReadonlySet<string>
+  /**
    * Выбор контактов реестра ОУП для поля «Контакт»: карточки, поиск, создание.
    * Реестр живёт в портале, не здесь — без этого компонента поле только
    * показывает число контактов и просит открыть запись в портале.
@@ -760,7 +771,11 @@ const file: FieldRenderer = {
     if (!ctx.onUploadFiles && !(Array.isArray(value) && value.length)) {
       return <StaticValue>Прикрепить файлы можно после сохранения записи</StaticValue>
     }
-    return (
+    const ids = Array.isArray(value) ? value.map(String) : []
+    const invoice = (field.config as FileConfig | undefined)?.invoice
+    const canExtract = Boolean(invoice && ctx.onExtractInvoice && ids.length && !disabled)
+    const busy = ctx.extractingField === field.id
+    const drop = (
       <FileDrop
         id={id}
         size="field"
@@ -775,6 +790,26 @@ const file: FieldRenderer = {
           ctx.onOpenFile ? (item: FileDropItem) => ctx.onOpenFile!(field, item.id) : undefined
         }
       />
+    )
+    if (!canExtract) return drop
+    return (
+      <div className={styles.fileWithAction}>
+        {drop}
+        <button
+          type="button"
+          className={styles.invoiceBtn}
+          disabled={busy}
+          onClick={() => ctx.onExtractInvoice!(field, ids[ids.length - 1]!)}
+        >
+          <Icon name="sparkles" size={14} />
+          {busy ? 'Разбираю счёт…' : 'Заполнить из счёта'}
+        </button>
+        {ctx.invoiceNote?.fieldId === field.id && (
+          <div className={styles.invoiceNote} data-tone={ctx.invoiceNote.tone} role="status">
+            {ctx.invoiceNote.text}
+          </div>
+        )}
+      </div>
     )
   },
   View: ({ field, value, ctx }) => {
