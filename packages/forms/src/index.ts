@@ -90,6 +90,14 @@ export type {
   RenderContext,
   RenderMode,
 } from './render/registry.js'
+// Поле «Контрагент» — общий компонент поверх справочника хоста (29.11.2026).
+export {
+  CounterpartyPicker,
+  counterpartyCard,
+  counterpartyMeta,
+  createCounterpartyControl,
+} from './counterparty/CounterpartyPicker.js'
+export type { CounterpartyDirectory, CounterpartyEntry, CounterpartyKind } from './counterparty/CounterpartyPicker.js'
 export { FormRenderer, errorsByField, visibleFields, ruleFillsAfterChange } from './render/FormRenderer.js'
 export type { FormRendererProps, FieldErrors } from './render/FormRenderer.js'
 export {
