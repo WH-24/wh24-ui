@@ -1,0 +1,90 @@
+/* Поле «Контрагент» (29.11.2026) — общий вид для всех модулей. */
+.field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.picked {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--control-h);
+  padding: 6px 6px 6px 12px;
+  border: 1px solid var(--bd);
+  border-radius: var(--r-md);
+  background: var(--surf);
+  min-width: 0;
+}
+.pickedText {
+  flex: 1;
+  min-width: 0;
+}
+.name {
+  display: block;
+  font-size: var(--fs-ui);
+  font-weight: var(--fw-medium);
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.archived {
+  font-weight: normal;
+  color: var(--ink-3);
+}
+.meta {
+  display: block;
+  font-size: var(--fs-meta);
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.list {
+  position: absolute;
+  top: calc(var(--control-h) + 4px);
+  left: 0;
+  right: 0;
+  z-index: 300;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  max-height: 280px;
+  overflow-y: auto;
+  background: var(--surf);
+  border: 1px solid var(--bd);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-md);
+}
+.option {
+  display: block;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.option:hover,
+.option:focus-visible {
+  background: var(--surf-2);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.manual {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px dashed var(--bd-strong);
+  border-radius: var(--r-md);
+}
+.error {
+  font-size: var(--fs-meta);
+  color: var(--bad-strong);
+}
