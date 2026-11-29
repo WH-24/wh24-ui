@@ -63,6 +63,11 @@ export interface FileDropProps {
   style?: CSSProperties
   /** Свои подписи состояния загрузки (по умолчанию — русские). */
   statusLabels?: Partial<FileDropStatusLabels>
+  /**
+   * Размер зоны: `zone` — большая зона перетаскивания (по умолчанию), `field` —
+   * одна строка высотой с поле ввода (поле «Файлы» в формах, 29.11.2026).
+   */
+  size?: 'zone' | 'field'
 }
 
 function formatSize(n: number): string {
@@ -93,6 +98,7 @@ export function FileDrop({
   className,
   style,
   statusLabels,
+  size = 'zone',
 }: FileDropProps) {
   const labels = { ...STATUS_LABELS, ...statusLabels }
   const inputRef = useRef<HTMLInputElement>(null)
@@ -224,6 +230,7 @@ export function FileDrop({
         <div
           className={styles.fdZone}
           data-fd-zone=""
+          data-size={size}
           data-over={over || undefined}
           data-disabled={disabled || undefined}
           role="button"
@@ -255,13 +262,25 @@ export function FileDrop({
           onDrop={onDrop}
         >
           <span className={styles.fdIcon} aria-hidden>
-            <Icon name="upload" size={18} />
+            <Icon name="upload" size={size === 'field' ? 16 : 18} />
           </span>
-          <span className={styles.fdTitle}>Перетащите файлы сюда</span>
-          <span className={styles.fdSub}>
-            или <span className={styles.fdLink}>выберите вручную</span>
-            {maxFiles != null && ` · не больше ${maxFiles}`}
-          </span>
+          {size === 'field' ? (
+            <span className={styles.fdTitle}>
+              Прикрепить файлы
+              <span className={styles.fdSub}>
+                {' '}
+                или перетащите сюда{maxFiles != null && ` · не больше ${maxFiles}`}
+              </span>
+            </span>
+          ) : (
+            <>
+              <span className={styles.fdTitle}>Перетащите файлы сюда</span>
+              <span className={styles.fdSub}>
+                или <span className={styles.fdLink}>выберите вручную</span>
+                {maxFiles != null && ` · не больше ${maxFiles}`}
+              </span>
+            </>
+          )}
           <input
             id={id}
             ref={inputRef}

@@ -538,6 +538,14 @@
     border-color var(--dur-fast) ease,
     background var(--dur-fast) ease;
 }
+.fdZone[data-size='field'] {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: var(--control-h);
+  padding: 0 12px;
+  border-radius: var(--r-md);
+}
 .fdZone:hover,
 .fdZone:focus-visible {
   border-color: var(--terra-bd);

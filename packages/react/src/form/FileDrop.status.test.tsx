@@ -75,3 +75,13 @@ describe('FileDrop: состояние загрузки', () => {
     expect(screen.getByRole('button', { name: /Перетащите файлы сюда/ })).toHaveFocus()
   })
 })
+
+describe('FileDrop: размер «как поле» (29.11.2026)', () => {
+  it('size="field" — одна строка, зона помечена', () => {
+    const { container } = render(<FileDrop files={[]} onAdd={vi.fn()} size="field" />)
+    const zone = container.querySelector('[data-fd-zone]') as HTMLElement
+    expect(zone.dataset.size).toBe('field')
+    expect(screen.getByText('Прикрепить файлы')).toBeTruthy()
+    expect(screen.queryByText('Перетащите файлы сюда')).toBeNull()
+  })
+})

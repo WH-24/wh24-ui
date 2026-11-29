@@ -763,6 +763,7 @@ const file: FieldRenderer = {
     return (
       <FileDrop
         id={id}
+        size="field"
         files={fileItems(value, ctx.filesById)}
         maxFiles={(field.config as FileConfig | undefined)?.max_files}
         disabled={disabled}
