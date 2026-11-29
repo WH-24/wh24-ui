@@ -1834,11 +1834,18 @@ export const fieldRegistry: Record<FieldType, FieldRenderer> = {
 }
 
 /** Обёртка: рендер одного поля по реестру в нужном режиме. */
+const unknownField: FieldRenderer = {
+  Edit: () => <StaticValue>Это поле появилось в форме недавно — обновите страницу</StaticValue>,
+  View: () => <StaticValue>Это поле появилось в форме недавно — обновите страницу</StaticValue>,
+}
+
 export function FieldControl({
   mode,
   ...props
 }: FieldRenderProps & { mode: RenderMode }): ReactNode {
-  const r = fieldRegistry[props.field.type]
+  // Тип, которого эта сборка ещё не знает (сервер и конструктор новее модуля,
+  // 29.11.2026: страница АХО падала на «Контрагенте»), — пояснение вместо падения.
+  const r = fieldRegistry[props.field.type] ?? unknownField
   const C = mode === 'edit' ? r.Edit : r.View
   return <C {...props} />
 }

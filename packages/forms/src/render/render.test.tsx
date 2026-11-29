@@ -580,3 +580,11 @@ describe('поле «Контрагент»: пустой реквизит', () 
     expect((screen.getByLabelText('КПП') as HTMLInputElement).disabled).toBe(false)
   })
 })
+
+describe('поле неизвестного типа (сервер новее библиотеки)', () => {
+  it('не роняет форму, показывает пояснение', () => {
+    const d = doc([f({ id: 'n', type: 'text', label: 'Название' }), f({ id: 'x', type: 'brand_new' as never, label: 'Новое поле' })])
+    render(<FormRenderer doc={d} values={{ x: 'v' }} mode="edit" onChange={vi.fn()} />)
+    expect(screen.getByText(/обновите страницу/)).toBeTruthy()
+  })
+})
