@@ -596,3 +596,26 @@ describe('поле «Файлы» в форме — размером с поле
     expect((container.querySelector('[data-fd-zone]') as HTMLElement).dataset.size).toBe('field')
   })
 })
+
+describe('поле «Сотрудник»: кнопка «Я» (29.11.2026)', () => {
+  const staff = [
+    { id: 's1', label: 'Иванов Иван', me: true },
+    { id: 's2', label: 'Петров Пётр' },
+  ]
+  it('ставит себя одним нажатием и прячется, когда выбран уже я', () => {
+    const d = doc([f({ id: 'n', type: 'text', label: 'Название' }), f({ id: 'resp', type: 'user', label: 'Ответственный' })])
+    const onChange = vi.fn()
+    const { rerender } = render(<FormRenderer doc={d} values={{}} mode="edit" onChange={onChange} ctx={{ staff }} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Поставить себя' }))
+    expect(onChange).toHaveBeenCalledWith('resp', 's1')
+    rerender(<FormRenderer doc={d} values={{ resp: 's1' }} mode="edit" onChange={onChange} ctx={{ staff }} />)
+    expect(screen.queryByRole('button', { name: 'Поставить себя' })).toBeNull()
+    rerender(<FormRenderer doc={d} values={{ resp: 's2' }} mode="edit" onChange={onChange} ctx={{ staff }} />)
+    expect(screen.getByRole('button', { name: 'Поставить себя' })).toBeTruthy()
+  })
+  it('без отметки «я» в справочнике кнопки нет', () => {
+    const d = doc([f({ id: 'n', type: 'text', label: 'Название' }), f({ id: 'resp', type: 'user', label: 'Ответственный' })])
+    render(<FormRenderer doc={d} values={{}} mode="edit" onChange={vi.fn()} ctx={{ staff: [{ id: 's2', label: 'Петров' }] }} />)
+    expect(screen.queryByRole('button', { name: 'Поставить себя' })).toBeNull()
+  })
+})
