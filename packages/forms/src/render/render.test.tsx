@@ -588,3 +588,11 @@ describe('поле неизвестного типа (сервер новее б
     expect(screen.getByText(/обновите страницу/)).toBeTruthy()
   })
 })
+
+describe('поле «Файлы» в форме — размером с поле', () => {
+  it('зона загрузки компактная', () => {
+    const d = doc([f({ id: 'n', type: 'text', label: 'Название' }), f({ id: 'scan', type: 'file', label: 'Скан' })])
+    const { container } = render(<FormRenderer doc={d} values={{}} mode="edit" onChange={vi.fn()} ctx={{ onUploadFiles: vi.fn() }} />)
+    expect((container.querySelector('[data-fd-zone]') as HTMLElement).dataset.size).toBe('field')
+  })
+})
