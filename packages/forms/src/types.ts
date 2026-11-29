@@ -712,6 +712,8 @@ export interface OrgOption {
   photo?: string
   /** Учётка IAM сотрудника: по ней системное поле «Автор» (created_by) находит человека. */
   auth_user_id?: string
+  /** Это тот, кто открыл форму (forms-api /options/staff): кнопка «Я» в полях сотрудника. */
+  me?: boolean
 }
 
 // ─── Ошибки заполнения (internal/validate) ───────────────────────────────

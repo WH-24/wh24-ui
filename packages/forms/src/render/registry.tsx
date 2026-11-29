@@ -650,20 +650,39 @@ function PersonView({ field, value, ctx }: FieldRenderProps) {
 }
 
 const user: FieldRenderer = {
-  Edit: ({ field, value, onChange, id, invalid, disabled, ctx, ariaLabel }) => (
-    <Combobox
-      id={id}
-      inputAriaLabel={ariaLabel}
-      options={orgOptions(ctx.staff, true)}
-      value={str(value)}
-      onChange={(v) => onChange(v || undefined)}
-      placeholder={field.placeholder ?? '— сотрудник —'}
-      clearable={!field.required}
-      invalid={invalid}
-      disabled={disabled}
-      emptyText={ctx.staff ? 'Никого не найдено' : 'Справочник сотрудников недоступен'}
-    />
-  ),
+  Edit: ({ field, value, onChange, id, invalid, disabled, ctx, ariaLabel }) => {
+    const combo = (
+      <Combobox
+        id={id}
+        inputAriaLabel={ariaLabel}
+        options={orgOptions(ctx.staff, true)}
+        value={str(value)}
+        onChange={(v) => onChange(v || undefined)}
+        placeholder={field.placeholder ?? '— сотрудник —'}
+        clearable={!field.required}
+        invalid={invalid}
+        disabled={disabled}
+        emptyText={ctx.staff ? 'Никого не найдено' : 'Справочник сотрудников недоступен'}
+      />
+    )
+    // «Добавить себя» (владелец 29.11.2026): одним нажатием — тот, кто заполняет.
+    const me = ctx.staff?.find((o) => o.me)
+    if (!me || disabled || str(value) === me.id) return combo
+    return (
+      <div className={styles.withMe}>
+        {combo}
+        <button
+          type="button"
+          className={styles.meBtn}
+          aria-label="Поставить себя"
+          title="Поставить себя"
+          onClick={() => onChange(me.id)}
+        >
+          Я
+        </button>
+      </div>
+    )
+  },
   View: PersonView,
 }
 

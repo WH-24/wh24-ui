@@ -624,3 +624,32 @@
 .invoiceNote[data-tone='warn'] {
   background: var(--warn-bg, var(--surf-2));
 }
+
+/* Кнопка «Я» у поля сотрудника (29.11.2026). */
+.withMe {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+}
+.withMe > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.meBtn {
+  flex: none;
+  height: var(--control-h);
+  padding: 0 12px;
+  border: 1px solid var(--bd);
+  border-radius: var(--r-md);
+  background: var(--surf);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: var(--fs-ui);
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+}
+.meBtn:hover {
+  border-color: var(--terra-bd);
+  color: var(--terra-text);
+}
