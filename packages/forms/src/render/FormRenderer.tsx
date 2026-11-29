@@ -206,7 +206,13 @@ export function FormRenderer({
         label={label}
         htmlFor={id}
         required={Boolean(required[f.id]) && mode === 'edit' && !forceView}
-        hint={mode === 'edit' && !forceView ? f.hint : undefined}
+        hint={
+          mode === 'edit' && !forceView
+            ? ctx?.autoFilled?.has(f.id)
+              ? 'Заполнено из счёта — проверьте'
+              : f.hint
+            : undefined
+        }
         error={err}
         span={f.span}
       >

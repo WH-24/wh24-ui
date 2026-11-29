@@ -580,3 +580,47 @@
     transition: none;
   }
 }
+
+/* «Заполнить из счёта» (29.11.2026): кнопка под полем файла счёта. */
+.fileWithAction {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+.fileWithAction > :first-child {
+  align-self: stretch;
+}
+.invoiceBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--bd);
+  border-radius: var(--r-md);
+  background: var(--surf);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: var(--fs-meta);
+  cursor: pointer;
+}
+.invoiceBtn:hover:not(:disabled) {
+  border-color: var(--terra-bd);
+  color: var(--terra-text);
+}
+.invoiceBtn:disabled {
+  opacity: var(--disabled-opacity);
+  cursor: progress;
+}
+.invoiceNote {
+  font-size: var(--fs-meta);
+  color: var(--ink-2);
+  padding: 6px 10px;
+  border-radius: var(--r-md);
+  background: var(--surf-2);
+  max-width: 100%;
+}
+.invoiceNote[data-tone='warn'] {
+  background: var(--warn-bg, var(--surf-2));
+}

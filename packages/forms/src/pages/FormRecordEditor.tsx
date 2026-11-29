@@ -45,7 +45,10 @@ export interface FormRecordEditorProps {
   record?: FormRecord
   /** Схема версии записи — чтобы отметить поля, появившиеся позже. */
   recordSchema?: SchemaDocument
-  ctx?: Omit<RenderContext, 'onUploadFiles' | 'onRemoveFile' | 'onOpenFile'>
+  ctx?: Omit<
+    RenderContext,
+    'onUploadFiles' | 'onRemoveFile' | 'onOpenFile' | 'onExtractInvoice' | 'extractingField' | 'autoFilled' | 'invoiceNote'
+  >
   /** Метаданные уже прикреплённых файлов (имена, размеры). */
   filesById?: Record<string, FormFile>
   statusLabels?: Record<string, StatusLabel>
@@ -117,6 +120,9 @@ export function FormRecordEditor({
   const [banner, setBanner] = useState<{ text: string; tone: 'bad' | 'warn' } | null>(null)
   const [saving, setSaving] = useState(false)
   const [files, setFiles] = useState<Record<string, FormFile>>(initialFiles ?? {})
+  const [extracting, setExtracting] = useState<string | undefined>()
+  const [autoFilled, setAutoFilled] = useState<ReadonlySet<string>>(new Set())
+  const [invoiceNote, setInvoiceNote] = useState<{ fieldId: string; text: string; tone: 'warn' | 'ok' } | null>(null)
 
   const titleField: Field | undefined = schema.fields.find((f) => f.id === schema.title_field)
   const derivedTitle = titleField ? formatValue(titleField, values[titleField.id], ctx) : ''
@@ -151,7 +157,46 @@ export function FormRecordEditor({
     })
     // Правка поля снимает его ошибку: чинить и видеть старую претензию — путает.
     setErrors((prev) => prev.filter((e) => e.field_id !== id))
+    setAutoFilled((prev) => {
+      if (!prev.has(id)) return prev
+      const next = new Set(prev)
+      next.delete(id)
+      return next
+    })
   }, [])
+
+  // «Заполнить из счёта» (владелец 29.11.2026: кнопкой, только пустые поля).
+  const valuesRef = useRef(values)
+  valuesRef.current = values
+  const extractInvoice = useCallback(
+    async (field: Field, fileId: string) => {
+      setExtracting(field.id)
+      setInvoiceNote(null)
+      try {
+        const res = await api.invoice.extract(form.id, fileId, record?.id)
+        const cur = valuesRef.current
+        const filled = Object.keys(res.values).filter((id) => isBlank(cur[id]))
+        if (filled.length) {
+          setValues((prev) => {
+            const next = { ...prev }
+            for (const id of filled) if (isBlank(next[id])) next[id] = res.values[id]
+            return next
+          })
+          setAutoFilled((prev) => new Set([...prev, ...filled]))
+        }
+        const notes = res.notes ?? []
+        const head = filled.length
+          ? `Из счёта заполнено полей: ${filled.length}. Проверьте их перед сохранением.`
+          : 'Из счёта ничего не добавлено: найденные поля уже заполнены или в счёте их нет.'
+        setInvoiceNote({ fieldId: field.id, text: [head, ...notes].join(' '), tone: notes.length || !filled.length ? 'warn' : 'ok' })
+      } catch (e) {
+        setInvoiceNote({ fieldId: field.id, text: `Счёт не разобран: ${describeError(e).text}`, tone: 'warn' })
+      } finally {
+        setExtracting(undefined)
+      }
+    },
+    [api, form.id, record?.id],
+  )
 
   // ─── Файлы ───
   const uploadFiles = useCallback(
@@ -204,6 +249,10 @@ export function FormRecordEditor({
     onUploadFiles: uploadFiles,
     onRemoveFile: removeFile,
     onOpenFile: openFile,
+    onExtractInvoice: (field, fileId) => void extractInvoice(field, fileId),
+    extractingField: extracting,
+    autoFilled,
+    invoiceNote: invoiceNote ?? undefined,
   }
 
   // ─── Сохранение ───

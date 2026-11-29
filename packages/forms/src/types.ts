@@ -280,6 +280,24 @@ export interface CatalogConfig {
 }
 export interface FileConfig {
   max_files?: number
+  /** «Заполнить из счёта» (29.11.2026): куда раскладывать реквизиты счёта (id полей). */
+  invoice?: InvoiceTargets
+}
+
+/** Поля формы под реквизиты счёта (schema.InvoiceTargets). */
+export interface InvoiceTargets {
+  counterparty?: string
+  amount?: string
+  vat?: string
+  title?: string
+}
+
+/** Ответ разбора счёта: значения полей, найденный контрагент, замечания. */
+export interface InvoiceExtractResult {
+  values: Record<string, unknown>
+  counterparty: CounterpartyCard | null
+  found: { inn?: string; number?: string; date?: string; total?: number | null; vat?: string; source?: string; scan?: boolean }
+  notes: string[] | null
 }
 /**
  * Поле «Форма» (record_ref, schema.RecordRefConfig): ссылка на запись другой

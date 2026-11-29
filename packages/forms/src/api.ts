@@ -13,6 +13,7 @@ import type {
   Catalog,
   CatalogItem,
   FileUrl,
+  InvoiceExtractResult,
   Form,
   FormFile,
   FormRecord,
@@ -450,6 +451,19 @@ export function createFormsApi(opts: FormsApiOptions) {
      * Файлы новой записи до её сохранения (28.11.2026): файл загружается без
      * записи, при создании сервер привязывает свои файлы этого поля.
      */
+    invoice: {
+      /**
+       * Разобрать файл счёта (29.11.2026): значения для полей из config.invoice
+       * поля-файла. Ничего не сохраняет. recordId — файл уже в записи.
+       */
+      extract: (formId: string, fileId: string, recordId?: string) =>
+        request<InvoiceExtractResult>(
+          'POST',
+          recordId
+            ? `/forms/${seg(formId)}/records/${seg(recordId)}/invoice/${seg(fileId)}`
+            : `/forms/${seg(formId)}/invoice/uploads/${seg(fileId)}`,
+        ),
+    },
     uploads: {
       upload: (formId: string, fieldId: string, file: File) => {
         const fd = new FormData()
