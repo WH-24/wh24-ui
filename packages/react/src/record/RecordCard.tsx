@@ -217,11 +217,25 @@ function usePaneHeight(ref: RefObject<HTMLDivElement | null>): number {
         return
       }
       const top = el.getBoundingClientRect().top + window.scrollY
-      setH(Math.max(480, Math.round(window.innerHeight - top - 8)))
+      // Отступ снизу — 16px, как у остальных страниц (владелец 30.11.2026).
+      setH(Math.max(480, Math.round(window.innerHeight - top - 16)))
     }
     calc()
     window.addEventListener('resize', calc)
-    return () => window.removeEventListener('resize', calc)
+    // Полоса этапов, баннеры и шапка приходят позже первой отрисовки и
+    // сдвигают тело вниз: без пересчёта низ ленты уезжал за край окна, и
+    // появлялась прокрутка страницы (30.11.2026). Следим за размером всего,
+    // что стоит выше тела (страница целиком).
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => calc())
+    if (ro) {
+      ro.observe(document.body)
+      const card = ref.current?.parentElement
+      if (card) ro.observe(card)
+    }
+    return () => {
+      window.removeEventListener('resize', calc)
+      ro?.disconnect()
+    }
   }, [ref])
   return h
 }
