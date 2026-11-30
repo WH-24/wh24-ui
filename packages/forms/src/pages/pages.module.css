@@ -567,3 +567,11 @@
   font-size: 14px;
   color: var(--ink-2);
 }
+
+/* Маршрут согласования в колонке полей карточки (как блоки у лида, 30.11.2026). */
+.cardRoute:empty {
+  display: none;
+}
+.cardRoute {
+  margin-bottom: 12px;
+}

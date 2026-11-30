@@ -427,3 +427,55 @@ describe('RecordChat — «@ИИ»', () => {
     expect(screen.queryByRole('button', { name: /Настроить/ })).toBeNull()
   })
 })
+
+describe('Карточка записи: «Согласовать» и маршрут в колонке полей (30.11.2026)', () => {
+  const form = { id: 'f1', name: 'Счета', status: 'published', chat_enabled: true } as never
+  const schema = { version: 1, title_field: '', sections: [], fields: [] } as never
+  const record = { id: 'r1', number: 7, title: 'Счёт', data: {}, status: 'open', form_version: 1, created_at: '', updated_at: '', created_by: null, updated_by: null } as never
+
+  it('решение за мной — «Согласовать» вместо «Редактировать», уходит «Утверждено»', async () => {
+    const { FormRecordView } = await import('../pages/FormRecordView')
+    const user = userEvent.setup()
+    const { api, sent } = fakeApi(baseFeed())
+    const onEdit = vi.fn()
+    render(
+      <FormRecordView
+        form={form}
+        schema={schema}
+        record={record}
+        onEdit={onEdit}
+        route={route(true)}
+        discussion={<RecordChat api={api} formId="f1" recordId="r1" staff={staff} />}
+      />,
+    )
+    const approve = await screen.findByRole('button', { name: /Согласовать/ })
+    expect(screen.queryByRole('button', { name: /Редактировать/ })).toBeNull()
+    // Маршрут — в колонке «Поля», а не в ленте.
+    const routeBlock = await screen.findByLabelText('Маршрут согласования')
+    expect(screen.getByLabelText('Лента записи').contains(routeBlock)).toBe(false)
+    await user.click(approve)
+    await waitFor(() => expect(sent).toContainEqual(expect.objectContaining({ approval: { step_id: 'st1', choice: 'approved' } })))
+  })
+
+  it('решение не за мной — «Редактировать» как раньше', async () => {
+    const { FormRecordView } = await import('../pages/FormRecordView')
+    const initRoute: RecordRoute = {
+      steps: [{ id: '00000000-0000-0000-0000-000000000000', name: 'Инициализация', state: 'current', approvers: [{ staff_id: 's2', choice: '', decided_at: null, mine: false }] }],
+      current_step_id: '00000000-0000-0000-0000-000000000000',
+      finished: false,
+    }
+    const { api } = fakeApi(baseFeed({ route: initRoute }))
+    render(
+      <FormRecordView
+        form={form}
+        schema={schema}
+        record={record}
+        onEdit={vi.fn()}
+        route={initRoute}
+        discussion={<RecordChat api={api} formId="f1" recordId="r1" staff={staff} />}
+      />,
+    )
+    expect(await screen.findByRole('button', { name: /Редактировать/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Согласовать/ })).toBeNull()
+  })
+})
