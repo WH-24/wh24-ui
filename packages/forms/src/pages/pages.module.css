@@ -592,3 +592,21 @@
   font-size: var(--fs-meta);
   color: var(--ink-3);
 }
+
+/* «Согласовать» — светло-зелёная, лёгкая (владелец 30.11.2026). Двойной класс
+   перекрывает общий .btn при любом порядке стилей. */
+.approveBtn.approveBtn {
+  background: var(--good-bg);
+  color: var(--good-strong);
+  border: 1px solid var(--good-bd);
+  box-shadow: none;
+}
+.approveBtn.approveBtn:hover:not(:disabled) {
+  background: var(--good-bg);
+  border-color: var(--good);
+  filter: brightness(0.97);
+}
+.approveBtn.approveBtn:focus-visible {
+  outline: 2px solid var(--good-bd);
+  outline-offset: 1px;
+}

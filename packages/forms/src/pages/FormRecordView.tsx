@@ -240,12 +240,7 @@ export function FormRecordView({
                   )}
                   <button
                     type="button"
-                    className={[
-                      "btn",
-                      "btn-primary",
-                      "btn-sm",
-                      styles.cardEdit,
-                    ].join(" ")}
+                    className={["btn", "btn-sm", styles.approveBtn].join(" ")}
                     disabled={deciding}
                     onClick={() => void decide("approved")}
                   >
