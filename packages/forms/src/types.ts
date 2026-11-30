@@ -712,6 +712,8 @@ export interface OrgOption {
   photo?: string
   /** Учётка IAM сотрудника: по ней системное поле «Автор» (created_by) находит человека. */
   auth_user_id?: string
+  /** Отдел сотрудника (справочник staff): сотрудники отдела-согласующего в блоке согласования. */
+  department_id?: string
   /** Это тот, кто открыл форму (forms-api /options/staff): кнопка «Я» в полях сотрудника. */
   me?: boolean
 }
@@ -819,6 +821,8 @@ export interface RouteApprover {
   decided_at: string | null
   /** Это вызывающий: за него можно решать. */
   mine: boolean
+  /** Учётка IAM того, кто решил (у отдела — его сотрудник; forms-api с 30.11.2026). */
+  decided_by?: string
 }
 
 export interface RecordRouteStep {

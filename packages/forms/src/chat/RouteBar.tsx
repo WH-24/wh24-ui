@@ -218,6 +218,17 @@ export function RouteBar({
           dept,
           photo: dept || !a.staff_id ? null : (staff.find((x) => x.id === a.staff_id)?.photo ?? null),
           choice: a.choice || '',
+          // Отдел: его сотрудники (решает любой один), у решившего — его решение.
+          members: dept
+            ? staff
+                .filter((x) => x.department_id === deptOf(a.staff_id))
+                .map((x) => ({
+                  key: x.id,
+                  name: x.label,
+                  photo: x.photo ?? null,
+                  choice: a.choice && a.decided_by && x.auth_user_id === a.decided_by ? a.choice : '',
+                }))
+            : undefined,
         }
       }),
     }))
