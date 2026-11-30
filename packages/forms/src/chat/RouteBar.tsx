@@ -4,7 +4,7 @@
  * рабочем интерфейсе, а не на отдельной странице настроек.
  */
 import { useState } from 'react'
-import { Icon, Input } from '@wowhaus-24/ui-react'
+import { ApprovalBlock, Icon, Input, type ApprovalBlockObserver, type ApprovalBlockStep } from '@wowhaus-24/ui-react'
 
 import type { FormsApi } from '../api.js'
 import { FormsApiError } from '../api.js'
@@ -33,6 +33,7 @@ export function RouteBar({
   onSaved,
   onError,
   plain,
+  observers = [],
 }: {
   api: FormsApi
   formId: string
@@ -48,6 +49,8 @@ export function RouteBar({
    * и решения не показываются — только этапы и их согласующие.
    */
   plain?: boolean
+  /** Наблюдатели записи («На контроле») — колонка блока согласования. */
+  observers?: ApprovalBlockObserver[]
 }) {
   const [edit, setEdit] = useState<EditStep[] | null>(null)
   const [saving, setSaving] = useState(false)
@@ -188,6 +191,46 @@ export function RouteBar({
         </button>
       </div>
     ) : null
+  }
+
+  // Запись — блок «Согласование и наблюдатели», как у проекта (владелец
+  // 30.11.2026: «вот так должен выглядеть блок согласующие везде»).
+  if (!plain) {
+    const STATE: Record<string, ApprovalBlockStep['state']> = {
+      passed: 'done',
+      current: 'current',
+      rejected: 'rejected',
+      pending: 'ahead',
+    }
+    const steps: ApprovalBlockStep[] = route.steps.map((s) => ({
+      id: s.id,
+      name: s.name,
+      state: STATE[s.state] ?? 'ahead',
+      approvers: s.approvers.map((a) => {
+        const dept = !!a.staff_id && !!deptOf(a.staff_id)
+        return {
+          key: a.staff_id || 'author',
+          name: !a.staff_id
+            ? 'Автор записи'
+            : dept
+              ? people.name(a.staff_id).replace(/^о/, 'О')
+              : people.name(a.staff_id),
+          dept,
+          photo: dept || !a.staff_id ? null : (staff.find((x) => x.id === a.staff_id)?.photo ?? null),
+          choice: a.choice || '',
+        }
+      }),
+    }))
+    return (
+      <div className={styles.routeBlock} aria-label="Маршрут согласования">
+        <ApprovalBlock
+          steps={steps}
+          observers={observers}
+          onSettings={canManage ? start : undefined}
+          settingsLabel="Настроить"
+        />
+      </div>
+    )
   }
 
   return (

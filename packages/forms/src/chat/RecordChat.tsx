@@ -306,6 +306,10 @@ export function RecordChat({
       canManage={canManageRoute}
       onSaved={() => void reload()}
       onError={onError}
+      observers={(feed.watchers ?? []).map((uid) => {
+        const p = people.authorStaff(uid)
+        return { key: uid, name: p?.label ?? 'Сотрудник', photo: p?.photo ?? null }
+      })}
     />
   )
   return (
