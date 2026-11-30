@@ -172,6 +172,18 @@ export function ApprovalBlock({
         <div className={styles.col} role="group" aria-label="Согласующие">
           <div className={styles.colHead}>
             <span>Согласующие</span>
+            {/* Настройка маршрута — шестерёнкой в заголовке (владелец 30.11.2026). */}
+            {onSettings && (
+              <button
+                type="button"
+                className={[styles.toggle, styles.gear].join(' ')}
+                aria-label={settingsLabel}
+                title={settingsLabel}
+                onClick={onSettings}
+              >
+                <Icon name="settings" size={14} />
+              </button>
+            )}
             {canToggle && (
               <button
                 type="button"
@@ -212,11 +224,6 @@ export function ApprovalBlock({
           )}
         </div>
       </div>
-      {onSettings && (
-        <button type="button" className={styles.link} onClick={onSettings}>
-          {settingsLabel}
-        </button>
-      )}
     </section>
   )
 }

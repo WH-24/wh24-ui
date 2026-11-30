@@ -28,7 +28,6 @@
   color: var(--ink-3);
 }
 .toggle {
-  margin-left: auto;
   width: 24px;
   height: 24px;
   padding: 0;
@@ -177,4 +176,15 @@
   min-height: 24px;
   font-size: 12px;
   color: var(--ink-2);
+}
+
+/* Шестерёнка и стрелка — справа в заголовке колонки. */
+.gear {
+  margin-left: auto;
+}
+.gear + .toggle {
+  margin-left: 0;
+}
+.colHead > span:first-child + .toggle {
+  margin-left: auto;
 }

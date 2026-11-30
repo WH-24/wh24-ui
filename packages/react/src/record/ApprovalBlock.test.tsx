@@ -72,3 +72,15 @@ describe('ApprovalBlock — сотрудники отдела-согласующ
     expect(within(members).getAllByRole('img', { name: 'Согласовано' })).toHaveLength(1)
   })
 })
+
+describe('ApprovalBlock — настройка шестерёнкой (30.11.2026)', () => {
+  it('в заголовке «Согласующие» значок, текстовой ссылки внизу нет', () => {
+    const onSettings = vi.fn()
+    render(<ApprovalBlock steps={steps} observers={[]} onSettings={onSettings} settingsLabel="Настроить" />)
+    const head = screen.getByRole('group', { name: 'Согласующие' })
+    const gear = within(head).getByRole('button', { name: 'Настроить' })
+    expect(gear.textContent).toBe('')
+    fireEvent.click(gear)
+    expect(onSettings).toHaveBeenCalled()
+  })
+})
