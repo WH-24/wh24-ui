@@ -188,3 +188,27 @@
 .colHead > span:first-child + .toggle {
   margin-left: auto;
 }
+
+/* «На контроле» — справа в заголовке «Наблюдатели» (единые карточки). */
+.watchBtn {
+  margin-left: auto;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--bd);
+  border-radius: var(--r-sm);
+  background: var(--surf);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+.watchBtn[aria-pressed='true'] {
+  background: var(--warn-bg);
+  border-color: var(--warn-bd);
+  color: var(--warn-strong);
+}
+.watchBtn:disabled {
+  opacity: var(--disabled-opacity);
+}

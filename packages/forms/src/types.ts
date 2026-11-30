@@ -586,6 +586,8 @@ export interface Form {
   default_watchers?: string[]
   /** Свои администраторы формы: id сотрудников HR (forms-api с 30.11.2026). */
   admins?: string[]
+  /** Маршрут согласования включён (нет поля — включён). */
+  route_enabled?: boolean
   sort_order: number
   created_by: string
   created_at: string
@@ -899,3 +901,16 @@ export interface CounterpartyCard {
   ogrn?: string
   legal_address?: string
 }
+
+/** Запись-ссылка карточки ОУП (лид, проект; forms-api /cards, 30.11.2026). */
+export interface CardLink {
+  form_id: string
+  record_id: string
+  route_enabled: boolean
+  route: RecordRoute
+  /** Учётки IAM всех «на контроле». */
+  watchers: string[]
+  watching: boolean
+}
+
+export type CardEntity = 'project' | 'lead'
