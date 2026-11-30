@@ -12,7 +12,7 @@
  * просмотра из списка: контейнер решает хост.
  */
 import { useMemo, useState, type ReactNode } from "react";
-import { Icon, RecordCard, type MenuEntry } from "@wowhaus-24/ui-react";
+import { Combobox, Icon, Modal, RecordCard, Textarea, type MenuEntry } from "@wowhaus-24/ui-react";
 
 import type {
   Form,
@@ -26,7 +26,7 @@ import {
   recordStages,
   routeAllowsEdit,
 } from "../chat/logic.js";
-import { RecordSlotsContext, type RecordSlots } from "../chat/recordSlots.js";
+import { RecordSlotsContext, type RecordDecision, type RecordSlots } from "../chat/recordSlots.js";
 import { FormRenderer } from "../render/FormRenderer.js";
 import { actorLabel, withSystemValues } from "../render/system.js";
 import { formatDateTime, type FormatContext } from "../render/format.js";
@@ -105,14 +105,23 @@ export function FormRecordView({
   const s = statusLabel(record.status, statusLabels);
   // Место под маршрут в колонке полей и «Согласовать» из ленты (30.11.2026).
   const [routeEl, setRouteEl] = useState<HTMLElement | null>(null);
-  const [approve, setApproveState] = useState<(() => Promise<void>) | null>(
-    null,
-  );
-  const [approving, setApproving] = useState(false);
+  const [decision, setDecision] = useState<RecordDecision | null>(null);
+  const [deciding, setDeciding] = useState(false);
+  const [rejectOpen, setRejectOpen] = useState(false);
+  const [rejectReason, setRejectReason] = useState("");
+  const [rejectTo, setRejectTo] = useState("");
   const slots = useMemo<RecordSlots>(
-    () => ({ routeEl, setApprove: (fn) => setApproveState(() => fn) }),
+    () => ({ routeEl, setDecision }),
     [routeEl],
   );
+  const decide = (
+    choice: "approved" | "rejected",
+    opts?: { body?: string; returnTo?: string },
+  ) => {
+    if (!decision) return Promise.resolve();
+    setDeciding(true);
+    return decision.decide(choice, opts).finally(() => setDeciding(false));
+  };
   const who = (id: string | null) => actorLabel(id, actorName);
 
   const toggleHistory = async () => {
@@ -168,7 +177,9 @@ export function FormRecordView({
     const editable = routeAllowsEdit(route);
     const canEdit = Boolean(onEdit && editable && form.status === "published");
     // Решение за мной — главная кнопка «Согласовать», «Редактировать» уходит в меню.
-    const canApprove = Boolean(approve && myDecisionStep(route ?? null));
+    const canApprove = Boolean(decision && myDecisionStep(route ?? null));
+    const canReject =
+      canApprove && Boolean(decision?.choices.includes("rejected"));
     if (canApprove && canEdit) {
       menu.unshift({
         id: "edit",
@@ -212,23 +223,36 @@ export function FormRecordView({
             tabs: [{ id: "fields", label: "Поля" }],
             headAside: () =>
               canApprove ? (
-                <button
-                  type="button"
-                  className={[
-                    "btn",
-                    "btn-primary",
-                    "btn-sm",
-                    styles.cardEdit,
-                  ].join(" ")}
-                  disabled={approving}
-                  onClick={() => {
-                    setApproving(true);
-                    void approve?.().finally(() => setApproving(false));
-                  }}
-                >
-                  <Icon name="check" size={14} />{" "}
-                  {approving ? "Согласуем…" : "Согласовать"}
-                </button>
+                <span className={styles.cardDecide}>
+                  {canReject && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      disabled={deciding}
+                      onClick={() => {
+                        setRejectReason("");
+                        setRejectTo("");
+                        setRejectOpen(true);
+                      }}
+                    >
+                      <Icon name="close" size={14} /> Отклонить
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className={[
+                      "btn",
+                      "btn-primary",
+                      "btn-sm",
+                      styles.cardEdit,
+                    ].join(" ")}
+                    disabled={deciding}
+                    onClick={() => void decide("approved")}
+                  >
+                    <Icon name="check" size={14} />{" "}
+                    {deciding ? "Сохраняем…" : "Согласовать"}
+                  </button>
+                </span>
               ) : canEdit ? (
                 <button
                   type="button"
@@ -251,6 +275,68 @@ export function FormRecordView({
             ),
           }}
         />
+        <Modal
+          open={rejectOpen}
+          onClose={() => setRejectOpen(false)}
+          title="Отклонить"
+          description={
+            decision ? `Этап «${decision.stepName}»: решение «Против».` : undefined
+          }
+          footer={
+            <>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => setRejectOpen(false)}
+              >
+                Отмена
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger"
+                disabled={deciding}
+                onClick={() =>
+                  void decide("rejected", {
+                    body: rejectReason,
+                    returnTo: rejectTo || undefined,
+                  }).then(() => setRejectOpen(false))
+                }
+              >
+                Отклонить
+              </button>
+            </>
+          }
+        >
+          <div className={styles.rejectForm}>
+            <label className={styles.rejectRow}>
+              <span>Причина</span>
+              <Textarea
+                aria-label="Причина"
+                rows={3}
+                value={rejectReason}
+                placeholder="Что не так — увидят в ленте записи"
+                onChange={(e) => setRejectReason(e.target.value)}
+              />
+            </label>
+            {decision && decision.returnTargets.length > 0 && (
+              <div className={styles.rejectRow}>
+                <span>Вернуть на этап</span>
+                <Combobox
+                  ariaLabel="Выбрать этап возврата"
+                  inputAriaLabel="Вернуть на этап"
+                  placeholder="Не возвращать"
+                  searchable={false}
+                  value={rejectTo}
+                  onChange={setRejectTo}
+                  options={decision.returnTargets.map((t) => ({
+                    value: t.id,
+                    label: t.name,
+                  }))}
+                />
+              </div>
+            )}
+          </div>
+        </Modal>
       </RecordSlotsContext.Provider>
     );
   }

@@ -33,7 +33,7 @@ import { Composer } from './Composer.js'
 import { RouteBar } from './RouteBar.js'
 import { RecordSlotsContext } from './recordSlots.js'
 import { Markup } from './markup.js'
-import { CHOICE_LABEL, draftToComment, myDecisionStep, formatMinutes, mentionsAi, staffIndex, type Draft } from './logic.js'
+import { CHOICE_LABEL, availableChoices, draftToComment, myDecisionStep, returnTargets, formatMinutes, mentionsAi, staffIndex, type Draft } from './logic.js'
 import styles from './chat.module.css'
 
 export interface RecordChatProps {
@@ -228,27 +228,38 @@ export function RecordChat({
     }
   }
 
-  // «Согласовать» в шапке полей карточки (30.11.2026): решение «Утверждено» по
+  // «Согласовать» / «Отклонить» в шапке полей карточки (30.11.2026): решение по
   // этапу, где решение за мной, — тем же сообщением ленты, что и из поля ввода.
   const slots = useContext(RecordSlotsContext)
-  const decisionStepId = (load.kind === 'ready' ? myDecisionStep(load.feed.route)?.id : undefined) ?? null
-  const setApprove = slots?.setApprove
+  const feedRoute = load.kind === 'ready' ? load.feed.route : null
+  const decisionStep = myDecisionStep(feedRoute)
+  const decisionKey = decisionStep && feedRoute ? `${decisionStep.id}|${feedRoute.steps.length}` : ''
+  const setDecision = slots?.setDecision
   useEffect(() => {
-    if (!setApprove) return
-    if (!decisionStepId) {
-      setApprove(null)
+    if (!setDecision) return
+    if (!decisionStep || !feedRoute) {
+      setDecision(null)
       return
     }
-    setApprove(async () => {
-      try {
-        await api.records.comment(formId, recordId, { approval: { step_id: decisionStepId, choice: 'approved' } })
-        await reload()
-      } catch (e) {
-        onError?.(errText(e, 'Не удалось согласовать'))
-      }
+    setDecision({
+      stepName: decisionStep.name,
+      choices: availableChoices(decisionStep),
+      returnTargets: returnTargets(feedRoute, decisionStep.id).map((t) => ({ id: t.id, name: t.name })),
+      decide: async (choice, opts) => {
+        try {
+          await api.records.comment(formId, recordId, {
+            ...(opts?.body?.trim() ? { body: opts.body.trim() } : {}),
+            approval: { step_id: decisionStep.id, choice, ...(opts?.returnTo ? { return_to: opts.returnTo } : {}) },
+          })
+          await reload()
+        } catch (e) {
+          onError?.(errText(e, 'Не удалось сохранить решение'))
+        }
+      },
     })
-    return () => setApprove(null)
-  }, [setApprove, decisionStepId, api, formId, recordId, reload, onError])
+    return () => setDecision(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- этап и маршрут сверяются ключом
+  }, [setDecision, decisionKey, api, formId, recordId, reload, onError])
 
   if (load.kind === 'loading') {
     return (
