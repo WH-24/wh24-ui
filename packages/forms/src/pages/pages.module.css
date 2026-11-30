@@ -575,3 +575,20 @@
 .cardRoute {
   margin-bottom: 12px;
 }
+
+/* «Отклонить» и «Согласовать» в шапке полей (30.11.2026). */
+.cardDecide {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.rejectForm {
+  display: grid;
+  gap: 12px;
+}
+.rejectRow {
+  display: grid;
+  gap: 6px;
+  font-size: var(--fs-meta);
+  color: var(--ink-3);
+}

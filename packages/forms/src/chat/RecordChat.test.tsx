@@ -479,3 +479,60 @@ describe('Карточка записи: «Согласовать» и марш�
     expect(screen.queryByRole('button', { name: /Согласовать/ })).toBeNull()
   })
 })
+
+describe('Карточка записи: «Отклонить» (30.11.2026)', () => {
+  const form = { id: 'f1', name: 'Счета', status: 'published', chat_enabled: true } as never
+  const schema = { version: 1, title_field: '', sections: [], fields: [] } as never
+  const record = { id: 'r1', number: 7, title: 'Счёт', data: {}, status: 'open', form_version: 1, created_at: '', updated_at: '', created_by: null, updated_by: null } as never
+  const INIT = '00000000-0000-0000-0000-000000000000'
+  const twoSteps: RecordRoute = {
+    steps: [
+      { id: INIT, name: 'Инициализация', state: 'done', approvers: [{ staff_id: 's2', choice: 'approved', decided_at: '2026-11-30T10:00:00Z', mine: false }] },
+      { id: 'st1', name: 'Утверждение оплаты', state: 'current', approvers: [{ staff_id: 's1', choice: '', decided_at: null, mine: true }] },
+    ],
+    current_step_id: 'st1',
+    finished: false,
+  }
+
+  it('причина и этап возврата уходят решением «Против»', async () => {
+    const { FormRecordView } = await import('../pages/FormRecordView')
+    const user = userEvent.setup()
+    const { api, sent } = fakeApi(baseFeed({ route: twoSteps }))
+    render(
+      <FormRecordView
+        form={form}
+        schema={schema}
+        record={record}
+        route={twoSteps}
+        discussion={<RecordChat api={api} formId="f1" recordId="r1" staff={staff} />}
+      />,
+    )
+    await user.click(await screen.findByRole('button', { name: /Отклонить/ }))
+    const dialog = await screen.findByRole('dialog')
+    await user.type(within(dialog).getByLabelText('Причина'), 'Нет акта')
+    await user.click(within(dialog).getByLabelText('Вернуть на этап'))
+    await user.click(await screen.findByRole('option', { name: 'Инициализация' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Отклонить' }))
+    await waitFor(() =>
+      expect(sent).toContainEqual(
+        expect.objectContaining({ body: 'Нет акта', approval: { step_id: 'st1', choice: 'rejected', return_to: INIT } }),
+      ),
+    )
+  })
+
+  it('на «Инициализации» «Отклонить» нет — только «Согласовать»', async () => {
+    const { FormRecordView } = await import('../pages/FormRecordView')
+    const init: RecordRoute = {
+      steps: [{ id: INIT, name: 'Инициализация', state: 'current', approvers: [{ staff_id: 's1', choice: '', decided_at: null, mine: true }] }],
+      current_step_id: INIT,
+      finished: false,
+    }
+    const { api } = fakeApi(baseFeed({ route: init }))
+    render(
+      <FormRecordView form={form} schema={schema} record={record} route={init}
+        discussion={<RecordChat api={api} formId="f1" recordId="r1" staff={staff} />} />,
+    )
+    expect(await screen.findByRole('button', { name: /Согласовать/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Отклонить/ })).toBeNull()
+  })
+})
