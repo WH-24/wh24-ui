@@ -578,6 +578,11 @@ export interface Form {
    * Нет поля (старый сервис) — как false.
    */
   route_stages?: boolean
+  /**
+   * Наблюдатели каждой новой записи: id сотрудников HR и «dept:<id отдела>»
+   * (вкладка «Доступ», forms-api с 30.11.2026). Нет поля — пусто.
+   */
+  default_watchers?: string[]
   sort_order: number
   created_by: string
   created_at: string

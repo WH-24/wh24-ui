@@ -131,6 +131,8 @@ export interface UpdateFormBody {
   chat_enabled?: boolean
   /** Полоса стадий согласования в карточке записи — см. Form.route_stages. */
   route_stages?: boolean
+  /** Наблюдатели новых записей — см. Form.default_watchers. */
+  default_watchers?: string[]
   /**
    * Перенос формы в меню другого модуля вместе с записями: роль manage в
    * прежнем и новом модуле; форма-карточка не переносится (409).
