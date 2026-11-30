@@ -240,3 +240,14 @@ export { SaveIndicator } from './SaveIndicator/SaveIndicator.js'
 export type { SaveIndicatorProps, SaveState } from './SaveIndicator/SaveIndicator.js'
 export { useFlip, flipMoves } from './motion/useFlip.js'
 export type { FlipOptions, FlipMove, FlipRect } from './motion/useFlip.js'
+
+// Блок «Согласование и наблюдатели» карточки записи (общий, 30.11.2026).
+export { ApprovalBlock } from './record/ApprovalBlock.js'
+export type {
+  ApprovalBlockProps,
+  ApprovalBlockStep,
+  ApprovalBlockApprover,
+  ApprovalBlockObserver,
+  ApprovalBlockChoice,
+  ApprovalStepState,
+} from './record/ApprovalBlock.js'

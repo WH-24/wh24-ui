@@ -839,6 +839,8 @@ export interface RecordFeed {
   route: RecordRoute
   /** «На контроле» у вызывающего. */
   watching: boolean
+  /** Учётки IAM всех «на контроле» — колонка «Наблюдатели» (forms-api с 30.11.2026). */
+  watchers?: string[]
   /** id системных полей, которые правит лента; пусто — у формы такого поля нет. */
   fields: { responsible: string; due: string }
   /** Справочник HR недоступен: решения и уведомления сейчас не работают. */

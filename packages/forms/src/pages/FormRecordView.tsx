@@ -269,8 +269,8 @@ export function FormRecordView({
               ) : null,
             render: () => (
               <div className={styles.cardTab}>
-                <div ref={setRouteEl} className={styles.cardRoute} />
                 {body}
+                <div ref={setRouteEl} className={styles.cardRoute} />
               </div>
             ),
           }}
