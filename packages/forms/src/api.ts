@@ -133,6 +133,8 @@ export interface UpdateFormBody {
   route_stages?: boolean
   /** Наблюдатели новых записей — см. Form.default_watchers. */
   default_watchers?: string[]
+  /** Свои администраторы формы — см. Form.admins. */
+  admins?: string[]
   /**
    * Перенос формы в меню другого модуля вместе с записями: роль manage в
    * прежнем и новом модуле; форма-карточка не переносится (409).

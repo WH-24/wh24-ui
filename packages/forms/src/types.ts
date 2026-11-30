@@ -548,7 +548,8 @@ export interface SchemaValidationError {
 // ─── Модель (internal/model) ─────────────────────────────────────────────
 
 export type FormStatus = 'draft' | 'published' | 'archived'
-export type RecordAccess = 'module' | 'author'
+/** module — все с доступом к модулю; participants — только участники записи (30.11.2026). */
+export type RecordAccess = 'module' | 'author' | 'participants'
 
 export interface Form {
   id: string
@@ -583,6 +584,8 @@ export interface Form {
    * (вкладка «Доступ», forms-api с 30.11.2026). Нет поля — пусто.
    */
   default_watchers?: string[]
+  /** Свои администраторы формы: id сотрудников HR (forms-api с 30.11.2026). */
+  admins?: string[]
   sort_order: number
   created_by: string
   created_at: string
