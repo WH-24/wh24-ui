@@ -11,7 +11,7 @@
  * Один и тот же компонент для полной страницы и для drawer быстрого
  * просмотра из списка: контейнер решает хост.
  */
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Icon, RecordCard, type MenuEntry } from "@wowhaus-24/ui-react";
 
 import type {
@@ -21,7 +21,12 @@ import type {
   RecordRoute,
   SchemaDocument,
 } from "../types.js";
-import { recordStages, routeAllowsEdit } from "../chat/logic.js";
+import {
+  myDecisionStep,
+  recordStages,
+  routeAllowsEdit,
+} from "../chat/logic.js";
+import { RecordSlotsContext, type RecordSlots } from "../chat/recordSlots.js";
 import { FormRenderer } from "../render/FormRenderer.js";
 import { actorLabel, withSystemValues } from "../render/system.js";
 import { formatDateTime, type FormatContext } from "../render/format.js";
@@ -98,6 +103,16 @@ export function FormRecordView({
     | { kind: "error" }
   >({ kind: "closed" });
   const s = statusLabel(record.status, statusLabels);
+  // Место под маршрут в колонке полей и «Согласовать» из ленты (30.11.2026).
+  const [routeEl, setRouteEl] = useState<HTMLElement | null>(null);
+  const [approve, setApproveState] = useState<(() => Promise<void>) | null>(
+    null,
+  );
+  const [approving, setApproving] = useState(false);
+  const slots = useMemo<RecordSlots>(
+    () => ({ routeEl, setApprove: (fn) => setApproveState(() => fn) }),
+    [routeEl],
+  );
   const who = (id: string | null) => actorLabel(id, actorName);
 
   const toggleHistory = async () => {
@@ -133,8 +148,8 @@ export function FormRecordView({
   const outdatedBanner = outdated && (
     <Banner>
       Запись сохранена под версией формы v{record.form_version}, текущая — v
-      {currentVersion}. При редактировании попросят заполнить новые
-      обязательные поля.
+      {currentVersion}. При редактировании попросят заполнить новые обязательные
+      поля.
     </Banner>
   );
 
@@ -144,54 +159,99 @@ export function FormRecordView({
       : [];
     // Полоса стадий — только показ: стадию двигает согласование в ленте; без
     // маршрута — статусы записи (как у лида, 17.11.2026).
-    const strip = form.route_stages ? recordStages(route, record.status, statusLabels) : null;
+    const strip = form.route_stages
+      ? recordStages(route, record.status, statusLabels)
+      : null;
     // Правка — только на «Инициализации»: после отправки на согласование
     // запись задним числом не меняют (владелец 14.11.2026). Сервер проверяет
     // то же; пока маршрут не пришёл из ленты, кнопки нет.
     const editable = routeAllowsEdit(route);
+    const canEdit = Boolean(onEdit && editable && form.status === "published");
+    // Решение за мной — главная кнопка «Согласовать», «Редактировать» уходит в меню.
+    const canApprove = Boolean(approve && myDecisionStep(route ?? null));
+    if (canApprove && canEdit) {
+      menu.unshift({
+        id: "edit",
+        label: "Редактировать",
+        onSelect: () => onEdit?.(),
+      });
+    }
     return (
-      <RecordCard
-        crumbs={[
-          { label: backLabel ?? form.nav_label ?? form.name, onClick: onBack },
-          { label: "Запись" },
-        ]}
-        title={record.title || "Без названия"}
-        idLabel={`№${record.number}`}
-        // Строки «Статус · Создал · Изменено · Версия формы» в шапке нет (владелец
-        // 17.11.2026: «удали») — статус показывает полоса стадий.
-        pyrusUrl={pyrusUrl}
-        stages={strip?.stages}
-        stage={strip?.stage}
-        headerAside={actions}
-        menu={menu}
-        notice={outdatedBanner || undefined}
-        left={{
-          label: "Обсуждение",
-          bare: true,
-          tabs: [{ id: "feed", label: "Обсуждение" }],
-          selfScroll: ["feed"],
-          render: () => (
-            <div className={styles.cardFeed} data-record-feed="">
-              {discussion}
-            </div>
-          ),
-        }}
-        right={{
-          label: "Поля",
-          tabs: [{ id: "fields", label: "Поля" }],
-          headAside: () =>
-            onEdit && editable && form.status === "published" ? (
-              <button
-                type="button"
-                className={["btn", "btn-primary", "btn-sm", styles.cardEdit].join(" ")}
-                onClick={onEdit}
-              >
-                <Icon name="edit" size={14} /> Редактировать
-              </button>
-            ) : null,
-          render: () => <div className={styles.cardTab}>{body}</div>,
-        }}
-      />
+      <RecordSlotsContext.Provider value={slots}>
+        <RecordCard
+          crumbs={[
+            {
+              label: backLabel ?? form.nav_label ?? form.name,
+              onClick: onBack,
+            },
+            { label: "Запись" },
+          ]}
+          title={record.title || "Без названия"}
+          idLabel={`№${record.number}`}
+          // Строки «Статус · Создал · Изменено · Версия формы» в шапке нет (владелец
+          // 17.11.2026: «удали») — статус показывает полоса стадий.
+          pyrusUrl={pyrusUrl}
+          stages={strip?.stages}
+          stage={strip?.stage}
+          headerAside={actions}
+          menu={menu}
+          notice={outdatedBanner || undefined}
+          left={{
+            label: "Обсуждение",
+            bare: true,
+            tabs: [{ id: "feed", label: "Обсуждение" }],
+            selfScroll: ["feed"],
+            render: () => (
+              <div className={styles.cardFeed} data-record-feed="">
+                {discussion}
+              </div>
+            ),
+          }}
+          right={{
+            label: "Поля",
+            tabs: [{ id: "fields", label: "Поля" }],
+            headAside: () =>
+              canApprove ? (
+                <button
+                  type="button"
+                  className={[
+                    "btn",
+                    "btn-primary",
+                    "btn-sm",
+                    styles.cardEdit,
+                  ].join(" ")}
+                  disabled={approving}
+                  onClick={() => {
+                    setApproving(true);
+                    void approve?.().finally(() => setApproving(false));
+                  }}
+                >
+                  <Icon name="check" size={14} />{" "}
+                  {approving ? "Согласуем…" : "Согласовать"}
+                </button>
+              ) : canEdit ? (
+                <button
+                  type="button"
+                  className={[
+                    "btn",
+                    "btn-primary",
+                    "btn-sm",
+                    styles.cardEdit,
+                  ].join(" ")}
+                  onClick={onEdit}
+                >
+                  <Icon name="edit" size={14} /> Редактировать
+                </button>
+              ) : null,
+            render: () => (
+              <div className={styles.cardTab}>
+                <div ref={setRouteEl} className={styles.cardRoute} />
+                {body}
+              </div>
+            ),
+          }}
+        />
+      </RecordSlotsContext.Provider>
     );
   }
 
@@ -216,9 +276,7 @@ export function FormRecordView({
   );
 
   return (
-    <div
-      className={[styles.page, styles.record].join(" ")}
-    >
+    <div className={[styles.page, styles.record].join(" ")}>
       {onBack && (
         <div>
           <button

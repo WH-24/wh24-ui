@@ -11,7 +11,8 @@
  * С `history` лента показывает и правки записи — между сообщениями, по
  * времени, как лента лида; сверху фильтр «Всё · Сообщения · Изменения».
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { Icon, RecordTabs } from '@wowhaus-24/ui-react'
 
 import type { FormsApi } from '../api.js'
@@ -30,8 +31,9 @@ import { formatDate, formatDateTime, formatSize, type FormatContext } from '../r
 import { RecordHistoryEntryView } from '../pages/RecordHistory.js'
 import { Composer } from './Composer.js'
 import { RouteBar } from './RouteBar.js'
+import { RecordSlotsContext } from './recordSlots.js'
 import { Markup } from './markup.js'
-import { CHOICE_LABEL, draftToComment, formatMinutes, mentionsAi, staffIndex, type Draft } from './logic.js'
+import { CHOICE_LABEL, draftToComment, myDecisionStep, formatMinutes, mentionsAi, staffIndex, type Draft } from './logic.js'
 import styles from './chat.module.css'
 
 export interface RecordChatProps {
@@ -226,6 +228,28 @@ export function RecordChat({
     }
   }
 
+  // «Согласовать» в шапке полей карточки (30.11.2026): решение «Утверждено» по
+  // этапу, где решение за мной, — тем же сообщением ленты, что и из поля ввода.
+  const slots = useContext(RecordSlotsContext)
+  const decisionStepId = (load.kind === 'ready' ? myDecisionStep(load.feed.route)?.id : undefined) ?? null
+  const setApprove = slots?.setApprove
+  useEffect(() => {
+    if (!setApprove) return
+    if (!decisionStepId) {
+      setApprove(null)
+      return
+    }
+    setApprove(async () => {
+      try {
+        await api.records.comment(formId, recordId, { approval: { step_id: decisionStepId, choice: 'approved' } })
+        await reload()
+      } catch (e) {
+        onError?.(errText(e, 'Не удалось согласовать'))
+      }
+    })
+    return () => setApprove(null)
+  }, [setApprove, decisionStepId, api, formId, recordId, reload, onError])
+
   if (load.kind === 'loading') {
     return (
       <section className={styles.chat} aria-label="Лента записи" aria-busy="true">
@@ -261,18 +285,21 @@ export function RecordChat({
     (it) => filter === 'all' || (filter === 'messages' ? it.kind === 'message' : it.kind === 'change'),
   )
 
+  const routeBar = (
+    <RouteBar
+      api={api}
+      formId={formId}
+      route={feed.route}
+      staff={staff}
+      departments={departments}
+      canManage={canManageRoute}
+      onSaved={() => void reload()}
+      onError={onError}
+    />
+  )
   return (
     <section className={styles.chat} aria-label="Лента записи">
-      <RouteBar
-        api={api}
-        formId={formId}
-        route={feed.route}
-        staff={staff}
-        departments={departments}
-        canManage={canManageRoute}
-        onSaved={() => void reload()}
-        onError={onError}
-      />
+      {slots?.routeEl ? createPortal(routeBar, slots.routeEl) : routeBar}
 
       {feed.staff_unavailable && (
         <div className={styles.error} role="status">
