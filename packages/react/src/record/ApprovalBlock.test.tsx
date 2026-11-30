@@ -84,3 +84,16 @@ describe('ApprovalBlock — настройка шестерёнкой (30.11.202
     expect(onSettings).toHaveBeenCalled()
   })
 })
+
+describe('ApprovalBlock — только наблюдатели и «На контроле» (единые карточки, 30.11.2026)', () => {
+  it('без маршрута колонки «Согласующие» нет; кнопка «На контроле»', () => {
+    const onToggle = vi.fn()
+    render(<ApprovalBlock steps={undefined} observers={[]} watch={{ on: false, onToggle }} />)
+    expect(screen.queryByRole('group', { name: 'Согласующие' })).toBeNull()
+    const region = screen.getByRole('region', { name: 'Наблюдатели' })
+    const btn = within(region).getByRole('button', { name: 'На контроле' })
+    expect(btn.getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(btn)
+    expect(onToggle).toHaveBeenCalled()
+  })
+})

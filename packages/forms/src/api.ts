@@ -14,6 +14,8 @@ import type {
   CatalogItem,
   FileUrl,
   InvoiceExtractResult,
+  CardEntity,
+  CardLink,
   Form,
   FormFile,
   FormRecord,
@@ -135,6 +137,8 @@ export interface UpdateFormBody {
   default_watchers?: string[]
   /** Свои администраторы формы — см. Form.admins. */
   admins?: string[]
+  /** Выключатель маршрута согласования — см. Form.route_enabled. */
+  route_enabled?: boolean
   /**
    * Перенос формы в меню другого модуля вместе с записями: роль manage в
    * прежнем и новом модуле; форма-карточка не переносится (409).
@@ -455,6 +459,14 @@ export function createFormsApi(opts: FormsApiOptions) {
      * Файлы новой записи до её сохранения (28.11.2026): файл загружается без
      * записи, при создании сервер привязывает свои файлы этого поля.
      */
+    cards: {
+      /** Запись-ссылка карточки лида или проекта (заводится при первом обращении). */
+      get: (entity: CardEntity, id: string) =>
+        request<CardLink>('GET', `/cards/${seg(entity)}/${seg(id)}`),
+      /** «На контроле» карточки. */
+      watch: (entity: CardEntity, id: string, on: boolean) =>
+        request<{ watching: boolean }>(on ? 'PUT' : 'DELETE', `/cards/${seg(entity)}/${seg(id)}/watch`),
+    },
     invoice: {
       /**
        * Разобрать файл счёта (29.11.2026): значения для полей из config.invoice
