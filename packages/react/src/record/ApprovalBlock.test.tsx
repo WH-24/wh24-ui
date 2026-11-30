@@ -41,3 +41,34 @@ describe('ApprovalBlock — «Согласование и наблюдатели
     expect(screen.getByText('Маршрут пройден')).toBeTruthy()
   })
 })
+
+describe('ApprovalBlock — сотрудники отдела-согласующего (30.11.2026)', () => {
+  it('под отделом его сотрудники; у решившего — отметка', () => {
+    const s: ApprovalBlockStep[] = [
+      {
+        id: 'b',
+        name: 'Утверждение оплаты',
+        state: 'done',
+        approvers: [
+          {
+            key: 'd1',
+            name: 'Отдел «Финансовый отдел»',
+            dept: true,
+            choice: 'approved',
+            members: [
+              { key: 'm1', name: 'Погудина Лариса', photo: 'https://x/p.jpg', choice: 'approved' },
+              { key: 'm2', name: 'Губанова Светлана' },
+            ],
+          },
+        ],
+      },
+      { id: 'c', name: 'Оплата', state: 'current', approvers: [] },
+    ]
+    render(<ApprovalBlock steps={s} observers={[]} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Показать весь маршрут' }))
+    const members = screen.getByRole('list', { name: 'Сотрудники: Отдел «Финансовый отдел»' })
+    expect(within(members).getByText('Погудина Лариса')).toBeTruthy()
+    expect(within(members).getByText('Губанова Светлана')).toBeTruthy()
+    expect(within(members).getAllByRole('img', { name: 'Согласовано' })).toHaveLength(1)
+  })
+})

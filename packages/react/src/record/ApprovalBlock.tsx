@@ -4,7 +4,7 @@
 // мотивам Pyrus). Слева согласующие: свёрнуто — этап «Сейчас» и следующий
 // «Далее», стрелка раскрывает весь маршрут. Справа наблюдатели. Данные готовит
 // хост — блок только показывает.
-import { useState, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 
 import { Avatar } from '../Avatar/Avatar.js'
 import { Icon } from '../list/Icon.js'
@@ -21,6 +21,11 @@ export interface ApprovalBlockApprover {
   dept?: boolean
   photo?: string | null
   choice?: ApprovalBlockChoice
+  /**
+   * Отдел: его сотрудники — кто может решить за отдел (достаточно одного). У
+   * решившего — его решение (30.11.2026, фото — из кадров).
+   */
+  members?: Array<{ key: string; name: string; photo?: string | null; choice?: ApprovalBlockChoice }>
 }
 
 export interface ApprovalBlockStep {
@@ -122,24 +127,37 @@ export function ApprovalBlock({
                   {st.state === 'current' && st.due}
                 </span>
                 {st.approvers.map((a) => (
-                  <span key={a.key} className={styles.row}>
-                    {/* Решения ждут только на текущем этапе; впереди — без значка. */}
-                    {a.choice ? (
-                      <Mark choice={a.choice} />
-                    ) : st.state === 'current' ? (
-                      <Mark choice="waiting" />
-                    ) : (
-                      <span className={styles.markGap} aria-hidden="true" />
+                  <Fragment key={a.key}>
+                    <span className={styles.row}>
+                      {/* Решения ждут только на текущем этапе; впереди — без значка. */}
+                      {a.choice ? (
+                        <Mark choice={a.choice} />
+                      ) : st.state === 'current' ? (
+                        <Mark choice="waiting" />
+                      ) : (
+                        <span className={styles.markGap} aria-hidden="true" />
+                      )}
+                      {a.dept ? (
+                        <span className={styles.ava} aria-hidden="true">
+                          <Icon name="users" size={11} />
+                        </span>
+                      ) : (
+                        <Avatar name={a.name} src={a.photo ?? undefined} size={18} square className={styles.ava} />
+                      )}
+                      <span className={styles.name}>{a.name}</span>
+                    </span>
+                    {a.dept && a.members && a.members.length > 0 && (
+                      <ul className={styles.members} aria-label={`Сотрудники: ${a.name}`}>
+                        {a.members.map((m) => (
+                          <li key={m.key} className={styles.row}>
+                            {m.choice ? <Mark choice={m.choice} /> : <span className={styles.markGap} aria-hidden="true" />}
+                            <Avatar name={m.name} src={m.photo ?? undefined} size={18} square className={styles.ava} />
+                            <span className={styles.name}>{m.name}</span>
+                          </li>
+                        ))}
+                      </ul>
                     )}
-                    {a.dept ? (
-                      <span className={styles.ava} aria-hidden="true">
-                        <Icon name="users" size={11} />
-                      </span>
-                    ) : (
-                      <Avatar name={a.name} src={a.photo ?? undefined} size={18} square className={styles.ava} />
-                    )}
-                    <span className={styles.name}>{a.name}</span>
-                  </span>
+                  </Fragment>
                 ))}
               </li>
             )

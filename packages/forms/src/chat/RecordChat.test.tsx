@@ -536,3 +536,29 @@ describe('Карточка записи: «Отклонить» (30.11.2026)', (
     expect(screen.queryByRole('button', { name: /Отклонить/ })).toBeNull()
   })
 })
+
+describe('Блок согласования: сотрудники отдела (30.11.2026)', () => {
+  it('под отделом — его сотрудники с фото из кадров, у решившего — отметка', async () => {
+    const people: OrgOption[] = [
+      { id: 's1', label: 'Погудина Лариса', auth_user_id: 'u1', photo: 'https://x/1.jpg', department_id: 'fin' },
+      { id: 's2', label: 'Губанова Светлана', auth_user_id: 'u2', department_id: 'fin' },
+      { id: 's3', label: 'Иванов Иван', auth_user_id: 'u3', department_id: 'it' },
+    ]
+    const r: RecordRoute = {
+      steps: [
+        { id: 'st1', name: 'Утверждение оплаты', state: 'passed', approvers: [{ staff_id: 'dept:fin', choice: 'approved', decided_at: '2026-11-30T10:00:00Z', mine: false, decided_by: 'u1' }] },
+        { id: 'st2', name: 'Оплата', state: 'current', approvers: [{ staff_id: 's3', choice: '', decided_at: null, mine: false }] },
+      ],
+      current_step_id: 'st2',
+      finished: false,
+    }
+    const { api } = fakeApi(baseFeed({ route: r }))
+    render(<RecordChat api={api} formId="f1" recordId="r1" staff={people} departments={[{ id: 'fin', label: 'Финансовый отдел' }]} />)
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Показать весь маршрут' }))
+    const list = screen.getByRole('list', { name: /Сотрудники: Отдел «Финансовый отдел»/ })
+    expect(within(list).getByText('Погудина Лариса')).toBeTruthy()
+    expect(within(list).getByText('Губанова Светлана')).toBeTruthy()
+    expect(within(list).queryByText('Иванов Иван')).toBeNull()
+    expect(within(list).getAllByRole('img', { name: 'Согласовано' })).toHaveLength(1)
+  })
+})
