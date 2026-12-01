@@ -156,3 +156,9 @@ export {
   FORMULA_FUNCTIONS,
 } from './formula/formula.js'
 export type { FormulaExpr, FormulaRef, FunctionDoc } from './formula/formula.js'
+
+// Единые карточки (01.12.2026): блок и решения маршрута для лида и проекта.
+export { routeApprovalSteps } from './chat/RouteBar.js'
+export { RecordDecisionActions } from './chat/RecordDecisionActions.js'
+export type { RecordDecision } from './chat/recordSlots.js'
+export { myDecisionStep, availableChoices, returnTargets } from './chat/logic.js'
