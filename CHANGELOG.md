@@ -9,6 +9,9 @@
 ## [Unreleased]
 
 ### Добавлено
+- Формы: `SchemaDocument.blocks` — порядок и видимость блоков карточки.
+
+### Добавлено
 - `ApprovalBlock` без маршрута: только колонка «Наблюдатели» и кнопка «На контроле» (`steps` не задан, проп `watch`).
 - Формы: клиент записей-ссылок карточек ОУП `api.cards.get/watch`, типы `CardLink`, `CardEntity`, `route_enabled` у формы.
 
