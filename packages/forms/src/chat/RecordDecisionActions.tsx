@@ -37,7 +37,7 @@ export function RecordDecisionActions({ decision }: { decision: RecordDecision }
           type="button"
           className={['btn', 'btn-sm', styles.approveBtn].join(' ')}
           disabled={deciding}
-          onClick={() => void decide('approved')}
+          onClick={() => void decide('approved').catch(() => undefined)}
         >
           <Icon name="check" size={14} /> {deciding ? 'Сохраняем…' : 'Согласовать'}
         </button>
@@ -57,8 +57,10 @@ export function RecordDecisionActions({ decision }: { decision: RecordDecision }
               className="btn btn-danger"
               disabled={deciding}
               onClick={() =>
-                void decide('rejected', { body: rejectReason, returnTo: rejectTo || undefined }).then(() =>
-                  setRejectOpen(false),
+                // Ошибка решения (decide отклонён) — окно остаётся с причиной.
+                void decide('rejected', { body: rejectReason, returnTo: rejectTo || undefined }).then(
+                  () => setRejectOpen(false),
+                  () => undefined,
                 )
               }
             >
