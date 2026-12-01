@@ -196,42 +196,7 @@ export function RouteBar({
   // Запись — блок «Согласование и наблюдатели», как у проекта (владелец
   // 30.11.2026: «вот так должен выглядеть блок согласующие везде»).
   if (!plain) {
-    const STATE: Record<string, ApprovalBlockStep['state']> = {
-      passed: 'done',
-      current: 'current',
-      rejected: 'rejected',
-      pending: 'ahead',
-    }
-    const steps: ApprovalBlockStep[] = route.steps.map((s) => ({
-      id: s.id,
-      name: s.name,
-      state: STATE[s.state] ?? 'ahead',
-      approvers: s.approvers.map((a) => {
-        const dept = !!a.staff_id && !!deptOf(a.staff_id)
-        return {
-          key: a.staff_id || 'author',
-          name: !a.staff_id
-            ? 'Автор записи'
-            : dept
-              ? people.name(a.staff_id).replace(/^о/, 'О')
-              : people.name(a.staff_id),
-          dept,
-          photo: dept || !a.staff_id ? null : (staff.find((x) => x.id === a.staff_id)?.photo ?? null),
-          choice: a.choice || '',
-          // Отдел: его сотрудники (решает любой один), у решившего — его решение.
-          members: dept
-            ? staff
-                .filter((x) => x.department_id === deptOf(a.staff_id))
-                .map((x) => ({
-                  key: x.id,
-                  name: x.label,
-                  photo: x.photo ?? null,
-                  choice: a.choice && a.decided_by && x.auth_user_id === a.decided_by ? a.choice : '',
-                }))
-            : undefined,
-        }
-      }),
-    }))
+    const steps = routeApprovalSteps(route, staff, departments)
     return (
       <div className={styles.routeBlock} aria-label="Маршрут согласования">
         <ApprovalBlock
@@ -283,4 +248,53 @@ export function RouteBar({
       </div>
     </div>
   )
+}
+
+/**
+ * Этапы маршрута записи для блока «Согласование и наблюдатели»: согласующие с
+ * фото из кадров, отдел — с его сотрудниками и отметкой, кто решил. Общий
+ * для записи формы, лида и проекта.
+ */
+export function routeApprovalSteps(
+  route: RecordRoute,
+  staff: OrgOption[],
+  departments: OrgOption[] = [],
+): ApprovalBlockStep[] {
+  const people = staffIndex(staff, departments)
+  const STATE: Record<string, ApprovalBlockStep['state']> = {
+    passed: 'done',
+    current: 'current',
+    rejected: 'rejected',
+    pending: 'ahead',
+  }
+return route.steps.map((s) => ({
+    id: s.id,
+    name: s.name,
+    state: STATE[s.state] ?? 'ahead',
+    approvers: s.approvers.map((a) => {
+      const dept = !!a.staff_id && !!deptOf(a.staff_id)
+      return {
+        key: a.staff_id || 'author',
+        name: !a.staff_id
+          ? 'Автор записи'
+          : dept
+            ? people.name(a.staff_id).replace(/^о/, 'О')
+            : people.name(a.staff_id),
+        dept,
+        photo: dept || !a.staff_id ? null : (staff.find((x) => x.id === a.staff_id)?.photo ?? null),
+        choice: a.choice || '',
+        // Отдел: его сотрудники (решает любой один), у решившего — его решение.
+        members: dept
+          ? staff
+              .filter((x) => x.department_id === deptOf(a.staff_id))
+              .map((x) => ({
+                key: x.id,
+                name: x.label,
+                photo: x.photo ?? null,
+                choice: a.choice && a.decided_by && x.auth_user_id === a.decided_by ? a.choice : '',
+              }))
+          : undefined,
+      }
+    }),
+  }))
 }
