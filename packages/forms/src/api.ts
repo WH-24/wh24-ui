@@ -14,6 +14,7 @@ import type {
   CatalogItem,
   FileUrl,
   InvoiceExtractResult,
+  CardDecisionBody,
   CardEntity,
   CardLink,
   Form,
@@ -466,6 +467,16 @@ export function createFormsApi(opts: FormsApiOptions) {
       /** «На контроле» карточки. */
       watch: (entity: CardEntity, id: string, on: boolean) =>
         request<{ watching: boolean }>(on ? 'PUT' : 'DELETE', `/cards/${seg(entity)}/${seg(id)}/watch`),
+      /**
+       * Решение по этапу маршрута карточки (forms-api с 01.12.2026): «Согласовать»,
+       * «Против» (с возвратом на этап раньше) или отзыв своего решения.
+       */
+      decide: (entity: CardEntity, id: string, body: CardDecisionBody) =>
+        request<{ route: RecordRoute; record: unknown }>(
+          'POST',
+          `/cards/${seg(entity)}/${seg(id)}/decision`,
+          body,
+        ),
     },
     invoice: {
       /**

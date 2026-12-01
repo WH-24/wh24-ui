@@ -919,3 +919,12 @@ export interface CardLink {
 }
 
 export type CardEntity = 'project' | 'lead'
+
+/** Тело решения по этапу карточки. */
+export interface CardDecisionBody {
+  step_id: string
+  choice: 'approved' | 'rejected' | 'revoked'
+  body?: string
+  /** «Против» с возвратом: id этапа раньше текущего. */
+  return_to?: string
+}
