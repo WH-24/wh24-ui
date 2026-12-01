@@ -537,6 +537,11 @@ export interface SchemaDocument {
   pyrus?: PyrusFormLink
   /** Правила формы «если …, то …». */
   rules?: FormRule[]
+  /**
+   * Блоки связанных сущностей карточки (только у формы-карточки): порядок и
+   * видимость вкладок (единые карточки, forms-api с 01.12.2026).
+   */
+  blocks?: Array<{ key: string; hidden?: boolean }>
 }
 
 /** Блокер публикации (schema.ValidationError). */
