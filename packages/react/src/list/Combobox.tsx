@@ -114,7 +114,8 @@ export function OptionMarker({ icon, color }: Pick<ComboboxOption, "icon" | "col
   return <span className={styles.markerDot} style={{ background: color }} aria-hidden />;
 }
 
-function OptionAvatar({ opt }: { opt: ComboboxOption }) {
+/** Кружок с фото варианта (сотрудника); общий для Combobox и MultiCombobox. */
+export function OptionAvatar({ opt }: { opt: ComboboxOption }) {
   // Общий Avatar: битая ссылка на фото — инициалы, инициалы — из подписи.
   return (
     <Avatar

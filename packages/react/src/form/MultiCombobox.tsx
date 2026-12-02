@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 
 import { CheckboxMark } from '../Checkbox/Checkbox.js'
 import { Icon } from '../list/Icon.js'
-import { OptionMarker, hasOptionMarker, type ComboboxOption } from '../list/Combobox.js'
+import { OptionAvatar, OptionMarker, hasOptionMarker, type ComboboxOption } from '../list/Combobox.js'
 import { limitOptions, moreOptionsText, placePopover, revealOption } from '../list/popover.js'
 import { usePopPresence } from '../overlay/presence.js'
 
@@ -214,7 +214,10 @@ export function MultiCombobox({
                     onClick={() => toggle(o)}
                   >
                     <CheckboxMark checked={on} />
-                    {hasOptionMarker(o) && <OptionMarker {...o} />}
+                    {/* Сотрудник — с фото, как в Combobox (владелец, 02.12.2026:
+                        «опять список без аватарок кадров»). */}
+                    {o.avatar !== undefined && <OptionAvatar opt={o} />}
+                    {o.avatar === undefined && hasOptionMarker(o) && <OptionMarker {...o} />}
                     <span className={styles.optionTitle}>{o.label}</span>
                     {o.hint && <span className={styles.optionCode}>{o.hint}</span>}
                   </button>
