@@ -92,6 +92,24 @@ function MultiHarness({ initial = [] as string[] }) {
 }
 
 describe('MultiCombobox', () => {
+  // Владелец 02.12.2026: «опять список без аватарок кадров» — у сотрудника в
+  // списке фото (или инициалы), как в Combobox.
+  it('вариант с avatar — кружок с фото, без фото — инициалы', async () => {
+    const user = userEvent.setup()
+    const people = [
+      { value: 'a', label: 'Анна Орлова', avatar: 'https://example.invalid/a.png' },
+      { value: 'b', label: 'Борис Петров', avatar: null },
+      { value: 'c', label: 'Без кружка' },
+    ]
+    render(<MultiCombobox options={people} values={[]} onChange={() => {}} />)
+    await user.click(screen.getByRole('combobox'))
+    const rows = screen.getAllByRole('option')
+    expect(rows[0].querySelector('img')?.getAttribute('src')).toBe('https://example.invalid/a.png')
+    expect(rows[1]).toHaveTextContent('БП')
+    expect(rows[2].querySelector('img')).toBeNull()
+    expect(rows[2]).not.toHaveTextContent('БК')
+  })
+
   it('клик по пункту добавляет значение, повторный — убирает, меню не закрывается', async () => {
     const user = userEvent.setup()
     render(<MultiHarness />)
