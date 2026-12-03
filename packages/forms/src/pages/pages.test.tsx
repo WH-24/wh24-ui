@@ -1051,6 +1051,19 @@ describe("FormRecordEditor", () => {
   });
 });
 
+describe("FormRecordsPage — подписи из записи (читатель, 03.12.2026)", () => {
+  it("справочника сотрудников нет — в колонке имя из r.labels, а не id", async () => {
+    const list = vi.fn(async () => ({
+      data: [rec(1, { data: { name: "Договор", owner: "s-77" }, labels: { "s-77": "Иванов И." } })],
+      total: 1,
+    }));
+    const { api } = mockApi({ list });
+    render(<FormRecordsPage form={form} schema={schema} api={api} ctx={{}} />);
+    expect(await screen.findByText("Иванов И.")).toBeInTheDocument();
+    expect(screen.queryByText("s-77")).not.toBeInTheDocument();
+  });
+});
+
 describe("FormRecordsPage — ячейки новых типов (06.11.2026)", () => {
   it("теги — чипы и «+N», процент — progressbar, цвет — подпись", async () => {
     const sch: SchemaDocument = {
