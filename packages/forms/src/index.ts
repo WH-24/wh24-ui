@@ -54,6 +54,7 @@ export type {
   CardSyncPreview,
   FieldMapResult,
   FieldMapChange,
+  MyForm,
 } from './api.js'
 export {
   pyrusCompat,

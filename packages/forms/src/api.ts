@@ -210,7 +210,6 @@ export interface CardSyncResult {
   conflicts: { field_id?: string; key?: string; message: string }[]
 }
 
-/** data.sync в ответе публикации формы-карточки. */
 /** Форма из «Мои формы»: где я читатель и/или согласующий. `records` — только
  *  читателю (список записей видит лишь он). */
 export interface MyForm {
@@ -222,6 +221,7 @@ export interface MyForm {
   as: Array<'reader' | 'approver'>
 }
 
+/** data.sync в ответе публикации формы-карточки. */
 export interface CardSyncOutcome {
   applied: boolean
   result?: CardSyncResult
