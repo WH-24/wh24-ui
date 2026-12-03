@@ -65,6 +65,9 @@ export function isPyrusStaffPersonType(t: string): boolean {
 /** Значение связи «ответственный задачи Pyrus» в выборе «Поле Pyrus». */
 export const PYRUS_TASK_RESPONSIBLE = 'task:responsible'
 
+/** Значение связи «этап задачи Pyrus» в выборе «Поле Pyrus». */
+export const PYRUS_TASK_STEP = 'task:step'
+
 /** У поля Pyrus нет одного значения, которое вебхук прочитает. */
 export function isPyrusValuelessType(t: string): boolean {
   return ['title', 'table', 'note', 'file', 'form_link', 'step', 'status', 'project', 'signature'].includes(t)
@@ -219,6 +222,18 @@ export function pyrusResponsibleCompat(doc: SchemaDocument, f: Field): string | 
   if (f.binding?.storage === 'native')
     return 'штатное поле — ответственного проекта и лида вебхук ОУП и так берёт из задачи'
   const owner = doc.fields.find((x) => x.id !== f.id && !x.archived && x.pyrus?.task === 'responsible')
+  return owner ? `уже связан с полем «${owner.label || owner.key}»` : null
+}
+
+/**
+ * Можно ли связать поле с этапом задачи Pyrus: только «Текст» или «Список»
+ * (у «Списка» варианты — названия этапов и «Завершена»), одно поле на форму.
+ * `null` — можно, иначе причина.
+ */
+export function pyrusStepCompat(doc: SchemaDocument, f: Field): string | null {
+  if (f.type !== 'text' && f.type !== 'select') return 'только у поля «Текст» или «Список»'
+  if (f.binding?.storage === 'native') return 'штатное поле карточки'
+  const owner = doc.fields.find((x) => x.id !== f.id && !x.archived && x.pyrus?.task === 'step')
   return owner ? `уже связан с полем «${owner.label || owner.key}»` : null
 }
 
