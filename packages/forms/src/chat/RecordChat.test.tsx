@@ -78,6 +78,8 @@ describe('RecordChat', () => {
     expect(screen.queryByRole('button', { name: 'Встреча (видеозвонок)' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Затраченное время' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Срок' })).toBeNull()
+    // «На контроль» без роли в модуле сервер не ставит.
+    expect(screen.queryByRole('button', { name: 'На контроле' })).toBeNull()
     // Ответить с цитатой согласующий тоже может.
     expect(screen.getByRole('button', { name: 'Ответить: Петрова Анна' })).toBeInTheDocument()
     unmount()

@@ -50,7 +50,7 @@ export interface ComposerProps {
   ai?: boolean
   /**
    * Пишет согласующий без права правки (читатель формы, 03.12.2026): только текст,
-   * файлы и решение — встречу, ответственного, срок и время сервер ему не даёт.
+   * файлы и решение — встречу, ответственного, срок, время и «На контроль» сервер ему не даёт.
    */
   decisionOnly?: boolean
 }
@@ -492,9 +492,9 @@ export function Composer({
         {!decisionOnly && (
           <Tool icon="video" label="Встреча (видеозвонок)" active={panel === 'meeting' || !!draft.meeting} onClick={() => toggle('meeting')} />
         )}
-        <Tool icon="flag" label={watching ? 'Снять с контроля' : 'На контроле'} active={watching} onClick={onToggleWatch} />
         {!decisionOnly && (
           <>
+            <Tool icon="flag" label={watching ? 'Снять с контроля' : 'На контроле'} active={watching} onClick={onToggleWatch} />
             <Tool
               icon="send"
               label={fields.responsible ? 'Сменить ответственного' : 'У формы нет поля «Ответственный»'}
