@@ -111,6 +111,14 @@ describe('createFormsApi', () => {
     expect(calls[0]!.url).toBe('/api/v1/forms/f1/records/r1/files/fld')
   })
 
+  it('me.forms — GET /me/forms, ответ целиком', async () => {
+    const { fn, calls } = mockFetch(200, { forms: [{ id: 'f1', name: 'Договоры', as: ['reader'] }] })
+    const api = createFormsApi({ baseUrl: '/api/v1', fetch: fn })
+    const out = await api.me.forms()
+    expect(calls[0]!.url).toBe('/api/v1/me/forms')
+    expect(out.forms[0]!.name).toBe('Договоры')
+  })
+
   it('exportCsvUrl — ссылка, а не запрос', () => {
     const api = createFormsApi({ baseUrl: '/api/v1', fetch: mockFetch(200, null).fn })
     expect(api.records.exportCsvUrl('f1')).toBe('/api/v1/forms/f1/export.csv')

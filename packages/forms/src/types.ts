@@ -591,6 +591,12 @@ export interface Form {
   default_watchers?: string[]
   /** Свои администраторы формы: id сотрудников HR (forms-api с 30.11.2026). */
   admins?: string[]
+  /**
+   * Читатели: id сотрудников HR и «dept:<id отдела>» — видят все записи
+   * формы только для чтения без роли в модуле (forms-api с 03.12.2026).
+   * Внешних (аутсорс) добавляет только администратор платформы.
+   */
+  readers?: string[]
   /** Маршрут согласования включён (нет поля — включён). */
   route_enabled?: boolean
   sort_order: number
@@ -631,6 +637,9 @@ export interface FormRecord {
   lookups?: Record<string, unknown>
   /** Задача связанной формы Pyrus, с которой сверяется запись. */
   pyrus_task_id?: number | null
+  /** Подписи значений-ссылок (id → подпись): сотрудники, отделы, справочники,
+   *  записи других форм, контрагент, автор (forms-api с 03.12.2026). */
+  labels?: Record<string, string>
 }
 
 /** Сверка записей обычной формы с задачами Pyrus (`GET /admin/forms/:id/pyrus-status`). */

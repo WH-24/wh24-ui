@@ -29,6 +29,9 @@ import type { FormCatalog } from '../api.js'
 export interface FormatContext {
   staff?: OrgOption[]
   departments?: OrgOption[]
+  /** Подписи значений-ссылок из самой записи (`FormRecord.labels`, forms-api
+   *  с 03.12.2026): запасной путь, когда справочника у читателя нет. */
+  labels?: Record<string, string>
   /** catalog_key → варианты. */
   catalogs?: Record<string, SelectOption[]>
   /** id вложения → метаданные. */
@@ -121,13 +124,13 @@ export function fieldOptions(field: Field, ctx: FormatContext): SelectOption[] {
  *  справочника — само значение, а не пустота: устаревшее лучше пустого. */
 export function optionLabel(field: Field, value: string, ctx: FormatContext): string {
   if (field.type === 'record_ref') {
-    return ctx.recordRefs?.[field.id]?.find((o) => o.value === value)?.label ?? value
+    return ctx.recordRefs?.[field.id]?.find((o) => o.value === value)?.label ?? ctx.labels?.[value] ?? value
   }
   if (field.type === 'user' || field.type === 'department') {
     const list = field.type === 'user' ? ctx.staff : ctx.departments
-    return list?.find((o) => o.id === value)?.label ?? value
+    return list?.find((o) => o.id === value)?.label ?? ctx.labels?.[value] ?? value
   }
-  return fieldOptions(field, ctx).find((o) => o.value === value)?.label ?? value
+  return fieldOptions(field, ctx).find((o) => o.value === value)?.label ?? ctx.labels?.[value] ?? value
 }
 
 export function isNumericType(t: Field['type']): boolean {

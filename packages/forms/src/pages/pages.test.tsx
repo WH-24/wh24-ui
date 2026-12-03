@@ -548,6 +548,24 @@ describe("FormRecordView", () => {
   });
 });
 
+describe("FormRecordView — подписи из записи (читатель, 03.12.2026)", () => {
+  it("справочника сотрудников нет — имя из record.labels, а не id", () => {
+    render(
+      <FormRecordView
+        form={form}
+        schema={schema}
+        record={rec(1, {
+          data: { name: "Договор", owner: "s-77" },
+          labels: { "s-77": "Иванов И." },
+        })}
+        ctx={{}}
+      />,
+    );
+    expect(screen.getByText("Иванов И.")).toBeInTheDocument();
+    expect(screen.queryByText("s-77")).not.toBeInTheDocument();
+  });
+});
+
 describe("FormRecordView — с лентой: общая карточка записи RecordCard (14.11.2026)", () => {
   it("есть лента — карточка записи: «Обсуждение» слева, «Поля» справа; нет — одна колонка полей", () => {
     const { rerender } = render(
