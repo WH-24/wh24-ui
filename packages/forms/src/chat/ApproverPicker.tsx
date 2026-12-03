@@ -21,12 +21,21 @@ export function ApproverPicker({
   values,
   onChange,
   ariaLabel,
+  addLabel = 'Согласующий',
+  deptSubtitle = 'Решает любой сотрудник отдела',
+  pickable,
 }: {
   staff: OrgOption[]
   departments?: OrgOption[]
   values: string[]
   onChange: (values: string[]) => void
   ariaLabel?: string
+  /** Подпись кнопки добавления («+ Согласующий»). */
+  addLabel?: string
+  /** Подпись отдела в списке выбора. */
+  deptSubtitle?: string
+  /** Какие варианты можно выбрать; уже выбранные показываются всегда. */
+  pickable?: (option: OrgOption, kind: 'people' | 'depts') => boolean
 }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -41,7 +50,7 @@ export function ApproverPicker({
         label: 'Сотрудники',
         icon: <Icon name="users" size={14} />,
         items: staff
-          .filter((s) => !taken.has(s.id))
+          .filter((s) => !taken.has(s.id) && (!pickable || pickable(s, 'people')))
           .map((s) => ({
             id: s.id,
             title: s.label,
@@ -56,11 +65,11 @@ export function ApproverPicker({
         label: 'Отделы',
         icon: <Icon name="folder" size={14} />,
         items: departments
-          .filter((d) => !taken.has(DEPT_PREFIX + d.id))
+          .filter((d) => !taken.has(DEPT_PREFIX + d.id) && (!pickable || pickable(d, 'depts')))
           .map((d) => ({
             id: d.id,
             title: d.label,
-            subtitle: 'Решает любой сотрудник отдела',
+            subtitle: deptSubtitle,
             avatar: (
               <span className={`${styles.deptMark} ${styles.deptMarkLg}`} aria-hidden="true">
                 <Icon name="folder" size={15} />
@@ -70,7 +79,7 @@ export function ApproverPicker({
         emptyText: departments.length ? 'Все отделы уже добавлены' : 'Справочник отделов недоступен',
       },
     ]
-  }, [staff, departments, values])
+  }, [staff, departments, values, deptSubtitle, pickable])
 
   const close = () => {
     setOpen(false)
@@ -122,7 +131,7 @@ export function ApproverPicker({
         </div>
       ) : (
         <button type="button" className={`btn btn-ghost btn-sm ${styles.approverAdd}`} onClick={() => setOpen(true)}>
-          <Icon name="plus" size={14} /> Согласующий
+          <Icon name="plus" size={14} /> {addLabel}
         </button>
       )}
     </div>

@@ -740,6 +740,8 @@ export interface OrgOption {
   department_id?: string
   /** Это тот, кто открыл форму (forms-api /options/staff): кнопка «Я» в полях сотрудника. */
   me?: boolean
+  /** Внешний (аутсорс) сотрудник или отдел (wowhaus-api, 03.12.2026). */
+  is_external?: boolean
 }
 
 // ─── Ошибки заполнения (internal/validate) ───────────────────────────────

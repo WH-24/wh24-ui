@@ -45,4 +45,26 @@ describe('ApproverPicker — согласующие этапа (17.11.2026)', ()
     expect(people.name('dept:d1')).toBe('отдел «Бухгалтерия»')
     expect(people.name('s2')).toBe('Бабошин Борис')
   })
+
+  it('свои подписи и фильтр вариантов (читатели формы, 03.12.2026)', async () => {
+    const user = userEvent.setup()
+    const depts = [...departments, { id: 'd2', label: 'Юристы', is_external: true }]
+    render(
+      <ApproverPicker
+        staff={staff}
+        departments={depts}
+        values={['dept:d2']}
+        onChange={() => {}}
+        addLabel="Читатель"
+        deptSubtitle="Читают все сотрудники отдела"
+        pickable={(o) => !o.is_external}
+      />,
+    )
+    // Уже выбранный внешний отдел подписан по справочнику, хоть и не выбирается.
+    expect(screen.getByText('Отдел «Юристы»')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Читатель/ }))
+    await user.click(screen.getByRole('tab', { name: /Отделы/ }))
+    expect(screen.getByRole('option', { name: /Бухгалтерия/ })).toHaveTextContent('Читают все сотрудники отдела')
+    expect(screen.queryByRole('option', { name: /Юристы/ })).toBeNull()
+  })
 })
