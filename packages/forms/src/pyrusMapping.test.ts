@@ -5,6 +5,7 @@ import {
   pyrusChoices,
   pyrusCompat,
   pyrusResponsibleCompat,
+  pyrusStepCompat,
   withoutPyrus,
 } from './pyrusMapping.js'
 import type { Field } from './types.js'
@@ -184,5 +185,19 @@ describe('pyrusResponsibleCompat — ответственный задачи Pyr
       pyrus: { field_id: 0, task: 'responsible' },
     })
     expect(pyrusResponsibleCompat(doc([who, taken]), who)).toMatch('«Руководитель»')
+  })
+})
+
+describe('pyrusStepCompat — этап задачи Pyrus (03.12.2026)', () => {
+  const doc = (fields: Field[]): SchemaDocument =>
+    ({ schema_version: 1, title_field: '', sections: [], fields }) as unknown as SchemaDocument
+  it('«Текст» или «Список», одно поле на форму', () => {
+    const t = field('text', { id: 't' })
+    const s = field('select', { id: 's' })
+    expect(pyrusStepCompat(doc([t]), t)).toBeNull()
+    expect(pyrusStepCompat(doc([s]), s)).toBeNull()
+    expect(pyrusStepCompat(doc([t]), field('user'))).toMatch('«Текст» или «Список»')
+    const taken = field('text', { id: 'st', label: 'Этап', pyrus: { field_id: 0, task: 'step' } })
+    expect(pyrusStepCompat(doc([taken, t]), t)).toMatch('«Этап»')
   })
 })
