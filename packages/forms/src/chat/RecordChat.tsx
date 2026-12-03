@@ -391,8 +391,9 @@ export function RecordChat({
 
       {spentTotal > 0 && <div className={styles.total}>Затрачено по записи: {formatMinutes(spentTotal)}</div>}
 
-      {canWrite && (
+      {(canWrite || decisionStep) && (
         <Composer
+          decisionOnly={!canWrite}
           route={feed.route}
           fields={feed.fields}
           staff={staff}

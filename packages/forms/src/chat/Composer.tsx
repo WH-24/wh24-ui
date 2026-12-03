@@ -48,6 +48,11 @@ export interface ComposerProps {
   onSend: (d: Draft) => Promise<void>
   /** «@ИИ»: участник «ИИ» в списке «@» и напоминание о приватности. */
   ai?: boolean
+  /**
+   * Пишет согласующий без права правки (читатель формы, 03.12.2026): только текст,
+   * файлы и решение — встречу, ответственного, срок и время сервер ему не даёт.
+   */
+  decisionOnly?: boolean
 }
 
 export function Composer({
@@ -60,6 +65,7 @@ export function Composer({
   onCancelReply,
   onSend,
   ai = false,
+  decisionOnly = false,
 }: ComposerProps) {
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT)
   const [panel, setPanel] = useState<Panel>(null)
@@ -483,23 +489,29 @@ export function Composer({
             {draft.approval ? CHOICE_LABEL[draft.approval.choice] : 'Утверждено'}
           </button>
         )}
-        <Tool icon="video" label="Встреча (видеозвонок)" active={panel === 'meeting' || !!draft.meeting} onClick={() => toggle('meeting')} />
+        {!decisionOnly && (
+          <Tool icon="video" label="Встреча (видеозвонок)" active={panel === 'meeting' || !!draft.meeting} onClick={() => toggle('meeting')} />
+        )}
         <Tool icon="flag" label={watching ? 'Снять с контроля' : 'На контроле'} active={watching} onClick={onToggleWatch} />
-        <Tool
-          icon="send"
-          label={fields.responsible ? 'Сменить ответственного' : 'У формы нет поля «Ответственный»'}
-          disabled={!fields.responsible}
-          active={panel === 'responsible' || draft.responsible !== undefined}
-          onClick={() => toggle('responsible')}
-        />
-        <Tool
-          icon="calendar"
-          label={fields.due ? 'Срок' : 'У формы нет поля «Срок»'}
-          disabled={!fields.due}
-          active={panel === 'due' || draft.due !== undefined}
-          onClick={() => toggle('due')}
-        />
-        <Tool icon="timer" label="Затраченное время" active={panel === 'spent' || draft.spent > 0} onClick={() => toggle('spent')} />
+        {!decisionOnly && (
+          <>
+            <Tool
+              icon="send"
+              label={fields.responsible ? 'Сменить ответственного' : 'У формы нет поля «Ответственный»'}
+              disabled={!fields.responsible}
+              active={panel === 'responsible' || draft.responsible !== undefined}
+              onClick={() => toggle('responsible')}
+            />
+            <Tool
+              icon="calendar"
+              label={fields.due ? 'Срок' : 'У формы нет поля «Срок»'}
+              disabled={!fields.due}
+              active={panel === 'due' || draft.due !== undefined}
+              onClick={() => toggle('due')}
+            />
+            <Tool icon="timer" label="Затраченное время" active={panel === 'spent' || draft.spent > 0} onClick={() => toggle('spent')} />
+          </>
+        )}
         <Tool
           icon="at"
           label="Упомянуть"

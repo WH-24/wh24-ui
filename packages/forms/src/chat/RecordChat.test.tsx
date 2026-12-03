@@ -70,6 +70,21 @@ const baseFeed = (over: Partial<RecordFeed> = {}): RecordFeed => ({
 })
 
 describe('RecordChat', () => {
+  it('без права писать поле сообщения есть только у согласующего текущего этапа, без встречи/срока/времени (03.12.2026)', async () => {
+    const mine = fakeApi(baseFeed())
+    const { unmount } = render(<RecordChat api={mine.api} formId="f1" recordId="r1" staff={staff} canWrite={false} />)
+    expect(await screen.findByRole('textbox', { name: 'Текст сообщения' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Утверждено' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Встреча (видеозвонок)' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Затраченное время' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Срок' })).toBeNull()
+    unmount()
+    const other = fakeApi(baseFeed({ route: route(false) }))
+    render(<RecordChat api={other.api} formId="f1" recordId="r1" staff={staff} canWrite={false} />)
+    await screen.findByRole('article')
+    expect(screen.queryByRole('textbox', { name: 'Текст сообщения' })).toBeNull()
+  })
+
   it('показывает ленту с разметкой и автором по учётке', async () => {
     const { api } = fakeApi(baseFeed())
     render(<RecordChat api={api} formId="f1" recordId="r1" staff={staff} />)
