@@ -78,6 +78,8 @@ describe('RecordChat', () => {
     expect(screen.queryByRole('button', { name: 'Встреча (видеозвонок)' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Затраченное время' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Срок' })).toBeNull()
+    // Ответить с цитатой согласующий тоже может.
+    expect(screen.getByRole('button', { name: 'Ответить: Петрова Анна' })).toBeInTheDocument()
     unmount()
     const other = fakeApi(baseFeed({ route: route(false) }))
     render(<RecordChat api={other.api} formId="f1" recordId="r1" staff={staff} canWrite={false} />)

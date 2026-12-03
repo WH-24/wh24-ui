@@ -375,7 +375,7 @@ export function RecordChat({
               onNavigate={ai?.onNavigate}
               quotedAuthor={(q) => people.author(q.author)}
               requesterName={people.author}
-              onReply={canWrite ? () => setReplyTo(it.c) : undefined}
+              onReply={canWrite || decisionStep ? () => setReplyTo(it.c) : undefined}
               onOpenFile={openFile}
               fileUrl={(f) => api.records.fileUrl(formId, recordId, f.id).then((r) => r.url)}
             />

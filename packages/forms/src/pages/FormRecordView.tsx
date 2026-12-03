@@ -249,7 +249,7 @@ export function FormRecordView({
         <RecordHistory
           entries={history.entries}
           schema={schema}
-          ctx={ctx}
+          ctx={{ ...ctx, labels: record.labels }}
           actorName={actorName}
         />
       )}

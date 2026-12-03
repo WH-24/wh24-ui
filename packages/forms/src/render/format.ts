@@ -179,7 +179,7 @@ export function formatValue(field: Field, value: unknown, ctx: FormatContext = {
         .map((v) => optionLabel(field, String(v), ctx))
         .join(', ')
     case 'counterparty':
-      return ctx.counterpartyNames?.[String(value)] ?? 'Контрагент'
+      return ctx.counterpartyNames?.[String(value)] ?? ctx.labels?.[String(value)] ?? 'Контрагент'
     case 'contact':
       return (Array.isArray(value) ? value : [value])
         .map((v) => ctx.contactNames?.[String(v)] ?? 'Контакт')
