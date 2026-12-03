@@ -375,7 +375,7 @@ export function RecordChat({
               onNavigate={ai?.onNavigate}
               quotedAuthor={(q) => people.author(q.author)}
               requesterName={people.author}
-              onReply={canWrite ? () => setReplyTo(it.c) : undefined}
+              onReply={canWrite || decisionStep ? () => setReplyTo(it.c) : undefined}
               onOpenFile={openFile}
               fileUrl={(f) => api.records.fileUrl(formId, recordId, f.id).then((r) => r.url)}
             />
@@ -391,8 +391,9 @@ export function RecordChat({
 
       {spentTotal > 0 && <div className={styles.total}>Затрачено по записи: {formatMinutes(spentTotal)}</div>}
 
-      {canWrite && (
+      {(canWrite || decisionStep) && (
         <Composer
+          decisionOnly={!canWrite}
           route={feed.route}
           fields={feed.fields}
           staff={staff}

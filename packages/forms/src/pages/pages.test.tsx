@@ -548,6 +548,55 @@ describe("FormRecordView", () => {
   });
 });
 
+describe("FormRecordView — подписи из записи (читатель, 03.12.2026)", () => {
+  it("справочника сотрудников нет — имя из record.labels, а не id", () => {
+    render(
+      <FormRecordView
+        form={form}
+        schema={schema}
+        record={rec(1, {
+          data: { name: "Договор", owner: "s-77" },
+          labels: { "s-77": "Иванов И." },
+        })}
+        ctx={{}}
+      />,
+    );
+    expect(screen.getByText("Иванов И.")).toBeInTheDocument();
+    expect(screen.queryByText("s-77")).not.toBeInTheDocument();
+  });
+
+  it("история правок тоже показывает имя из record.labels", async () => {
+    const user = userEvent.setup();
+    const loadHistory = vi.fn(async () => [
+      {
+        id: "h1",
+        record_id: "r1",
+        form_version: 3,
+        actor: "u1",
+        at: "2026-03-02T09:00:00Z",
+        action: "updated" as const,
+        changes: { owner: { from: null, to: "s-77" } },
+      },
+    ]);
+    render(
+      <FormRecordView
+        form={form}
+        schema={schema}
+        record={rec(1, {
+          data: { name: "Договор", owner: "s-88" },
+          labels: { "s-77": "Иванов И.", "s-88": "Петров П." },
+        })}
+        ctx={{}}
+        loadHistory={loadHistory}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: /История/ }));
+    await screen.findByText("Изменена");
+    expect(screen.getByText("Иванов И.")).toBeInTheDocument();
+    expect(screen.queryByText("s-77")).not.toBeInTheDocument();
+  });
+});
+
 describe("FormRecordView — с лентой: общая карточка записи RecordCard (14.11.2026)", () => {
   it("есть лента — карточка записи: «Обсуждение» слева, «Поля» справа; нет — одна колонка полей", () => {
     const { rerender } = render(
@@ -999,6 +1048,19 @@ describe("FormRecordEditor", () => {
         expect.objectContaining({ title: "Ручное" }),
       ),
     );
+  });
+});
+
+describe("FormRecordsPage — подписи из записи (читатель, 03.12.2026)", () => {
+  it("справочника сотрудников нет — в колонке имя из r.labels, а не id", async () => {
+    const list = vi.fn(async () => ({
+      data: [rec(1, { data: { name: "Договор", owner: "s-77" }, labels: { "s-77": "Иванов И." } })],
+      total: 1,
+    }));
+    const { api } = mockApi({ list });
+    render(<FormRecordsPage form={form} schema={schema} api={api} ctx={{}} />);
+    expect(await screen.findByText("Иванов И.")).toBeInTheDocument();
+    expect(screen.queryByText("s-77")).not.toBeInTheDocument();
   });
 });
 

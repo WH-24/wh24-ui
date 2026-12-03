@@ -548,6 +548,10 @@ describe('поле «Контрагент» (counterparty)', () => {
     config: { fill: { name: 'n', inn: 'i' } } })
   const d = doc([cp, f({ id: 'n', type: 'text', label: 'Название' }), f({ id: 'i', type: 'text', label: 'ИНН' })])
 
+  it('без справочника контрагентов — название из подписей записи (читатель, 03.12.2026)', () => {
+    expect(formatValue(cp, 'id-1', { labels: { 'id-1': 'ООО «Ромашка»' } })).toBe('ООО «Ромашка»')
+  })
+
   it('без компонента хоста — название из counterpartyNames', () => {
     expect(formatValue(cp, 'id-1', { counterpartyNames: { 'id-1': 'ООО «Ромашка»' } })).toBe('ООО «Ромашка»')
     expect(formatValue(cp, 'id-1')).toBe('Контрагент')

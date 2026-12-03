@@ -138,6 +138,8 @@ export interface UpdateFormBody {
   default_watchers?: string[]
   /** Свои администраторы формы — см. Form.admins. */
   admins?: string[]
+  /** Читатели формы — см. Form.readers. */
+  readers?: string[]
   /** Выключатель маршрута согласования — см. Form.route_enabled. */
   route_enabled?: boolean
   /**
@@ -206,6 +208,17 @@ export interface CardSyncResult {
   /** null/нет — реестр ОУП старой версии: карту вебхука не трогал. */
   field_map?: FieldMapResult | null
   conflicts: { field_id?: string; key?: string; message: string }[]
+}
+
+/** Форма из «Мои формы»: где я читатель и/или согласующий. `records` — только
+ *  читателю (список записей видит лишь он). */
+export interface MyForm {
+  id: string
+  module_key: string
+  name: string
+  icon: string
+  records: number | null
+  as: Array<'reader' | 'approver'>
 }
 
 /** data.sync в ответе публикации формы-карточки. */
@@ -348,6 +361,8 @@ export function createFormsApi(opts: FormsApiOptions) {
     /** Без guard: отсутствие гранта — `{role: "none"}`, не 403. */
     me: {
       access: () => request<MeAccess>('GET', '/me/access'),
+      /** Формы, где я читатель или согласующий (forms-api с 03.12.2026). */
+      forms: () => request<{ forms: MyForm[] }>('GET', '/me/forms', undefined, { raw: true }),
     },
 
     admin: {

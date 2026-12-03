@@ -139,7 +139,7 @@ export function FormRecordView({
         staff: ctx.staff,
       })}
       mode="view"
-      ctx={{ ...ctx, lookups: record.lookups }}
+      ctx={{ ...ctx, lookups: record.lookups, labels: record.labels }}
     />
   );
 
@@ -249,7 +249,7 @@ export function FormRecordView({
         <RecordHistory
           entries={history.entries}
           schema={schema}
-          ctx={ctx}
+          ctx={{ ...ctx, labels: record.labels }}
           actorName={actorName}
         />
       )}

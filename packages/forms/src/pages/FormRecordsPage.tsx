@@ -424,7 +424,7 @@ export function FormRecordsPage({
                   ? systemValue(f, { record: r, formName: form.name, staff: ctx.staff })
                   : r.data?.[f.id]
             }
-            ctx={ctx}
+            ctx={r.labels ? { ...ctx, labels: r.labels } : ctx}
           />
         ),
       })
