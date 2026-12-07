@@ -110,6 +110,58 @@ describe('MultiCombobox', () => {
     expect(rows[2]).not.toHaveTextContent('БК')
   })
 
+  // Владелец, 07.12.2026: «добавить кнопку выбрать все должности».
+  it('selectAll: «Выбрать все» отмечает все, повторно — снимает; с запросом — только найденные', async () => {
+    const user = userEvent.setup()
+    function H() {
+      const [v, setV] = useState<string[]>(['a'])
+      return (
+        <>
+          <MultiCombobox options={[...opts, { value: 'd', label: 'Дельта' }]} values={v} onChange={setV} selectAll />
+          <output data-testid="out">{v.join(',')}</output>
+        </>
+      )
+    }
+    render(<H />)
+    await user.click(screen.getByRole('combobox'))
+    const all = screen.getByRole('option', { name: /Выбрать все/ })
+    expect(all).toHaveAttribute('aria-selected', 'false')
+    await user.click(all)
+    expect(screen.getByTestId('out').textContent).toBe('a,b,c,d')
+    expect(screen.getByRole('option', { name: /Выбрать все/ })).toHaveAttribute('aria-selected', 'true')
+    await user.click(screen.getByRole('option', { name: /Выбрать все/ }))
+    expect(screen.getByTestId('out').textContent).toBe('')
+
+    // С запросом строка отмечает только найденное.
+    await user.type(screen.getByRole('combobox'), 'ль')
+    await user.click(screen.getByRole('option', { name: /Выбрать все найденные/ }))
+    expect(screen.getByTestId('out').textContent).toBe('a,d')
+    await user.clear(screen.getByRole('combobox'))
+    await user.type(screen.getByRole('combobox'), 'ет')
+    // Один найденный вариант — строка не нужна.
+    expect(screen.queryByRole('option', { name: /Выбрать все/ })).toBeNull()
+  })
+
+  it('selectAll: Enter на строке «Выбрать все» после ↓', async () => {
+    const user = userEvent.setup()
+    function H() {
+      const [v, setV] = useState<string[]>([])
+      return (
+        <>
+          <MultiCombobox options={opts} values={v} onChange={setV} selectAll="Все должности" />
+          <output data-testid="out">{v.join(',')}</output>
+        </>
+      )
+    }
+    render(<H />)
+    await user.click(screen.getByRole('combobox'))
+    await user.keyboard('{ArrowDown}{Enter}')
+    expect(screen.getByTestId('out').textContent).toBe('a,b,c')
+    // Подсветка осталась на строке «Выбрать все»: ↓ — первый вариант, Enter снимает его.
+    await user.keyboard('{ArrowDown}{Enter}')
+    expect(screen.getByTestId('out').textContent).toBe('b,c')
+  })
+
   it('клик по пункту добавляет значение, повторный — убирает, меню не закрывается', async () => {
     const user = userEvent.setup()
     render(<MultiHarness />)

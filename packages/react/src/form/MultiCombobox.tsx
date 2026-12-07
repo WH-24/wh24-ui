@@ -25,6 +25,12 @@ export interface MultiComboboxProps {
   invalid?: boolean
   /** Текст пустого меню. */
   emptyText?: string
+  /**
+   * Строка «Выбрать все» первой в списке: отмечает все варианты, подходящие
+   * под запрос (а не только показанные), повторный щелчок снимает их.
+   * `true` — подпись по умолчанию, строка — своя подпись.
+   */
+  selectAll?: boolean | string
 }
 
 interface MenuRect {
@@ -67,6 +73,7 @@ export function MultiCombobox({
   disabled = false,
   invalid = false,
   emptyText = 'Ничего не найдено',
+  selectAll = false,
 }: MultiComboboxProps) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -87,21 +94,27 @@ export function MultiCombobox({
     return { value: v, label: o?.label ?? v, icon: o?.icon, color: o?.color }
   })
 
-  const { shown: filtered, rest: hiddenCount } = useMemo(() => {
+  const matching = useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (!q) return limitOptions(options)
-    return limitOptions(
-      options.filter(
-        (o) => o.label.toLowerCase().includes(q) || (o.hint ?? '').toLowerCase().includes(q),
-      ),
-    )
+    if (!q) return options
+    return options.filter((o) => o.label.toLowerCase().includes(q) || (o.hint ?? '').toLowerCase().includes(q))
   }, [options, query])
+  const { shown: filtered, rest: hiddenCount } = useMemo(() => limitOptions(matching), [matching])
+
+  // «Выбрать все» — строка с индексом 0 в навигации стрелками; варианты
+  // сдвигаются на `offset`. Для одного варианта строка не нужна.
+  const allRow = selectAll !== false && matching.length > 1
+  const offset = allRow ? 1 : 0
+  const rowCount = filtered.length + offset
+  const matchingOn = allRow ? matching.filter((o) => selectedSet.has(o.value)).length : 0
+  const allOn = allRow && matchingOn === matching.length
+  const allLabel = typeof selectAll === 'string' ? selectAll : query.trim() ? 'Выбрать все найденные' : 'Выбрать все'
 
   // Подсветка: при открытии и смене отбора — на первый вариант запроса,
   // без запроса — нигде (Enter не должен ничего переключать сам).
   useEffect(() => {
-    setActive(open && query.trim() !== '' && filtered.length > 0 ? 0 : -1)
-  }, [open, query, filtered.length])
+    setActive(open && query.trim() !== '' && filtered.length > 0 ? offset : -1)
+  }, [open, query, filtered.length, offset])
   useEffect(() => {
     if (open && active >= 0) revealOption(`${baseId}-opt-${active}`)
   }, [open, active, baseId])
@@ -164,6 +177,16 @@ export function MultiCombobox({
     inputRef.current?.focus()
   }
 
+  const toggleAll = () => {
+    if (allOn) {
+      const drop = new Set(matching.map((o) => o.value))
+      onChange(values.filter((v) => !drop.has(v)))
+    } else {
+      onChange([...values, ...matching.filter((o) => !selectedSet.has(o.value)).map((o) => o.value)])
+    }
+    inputRef.current?.focus()
+  }
+
   const removeAt = (value: string) => {
     onChange(values.filter((v) => v !== value))
     inputRef.current?.focus()
@@ -195,11 +218,31 @@ export function MultiCombobox({
               maxHeight: shownRect.maxHeight,
             }}
           >
+            {allRow && (
+              <button
+                id={`${baseId}-opt-0`}
+                type="button"
+                tabIndex={-1}
+                className={[styles.option, styles.optionAll, active === 0 ? styles.optionActive : '']
+                  .filter(Boolean)
+                  .join(' ')}
+                role="option"
+                aria-selected={allOn}
+                onMouseEnter={() => setActive(0)}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={toggleAll}
+              >
+                <CheckboxMark checked={allOn} indeterminate={!allOn && matchingOn > 0} />
+                <span className={styles.optionTitle}>{allLabel}</span>
+                <span className={styles.optionCode}>{matching.length}</span>
+              </button>
+            )}
             {filtered.length === 0 ? (
               <div className={styles.empty}>{emptyText}</div>
             ) : (
-              filtered.map((o, i) => {
+              filtered.map((o, j) => {
                 const on = selectedSet.has(o.value)
+                const i = j + offset
                 return (
                   <button
                     key={o.value}
@@ -314,18 +357,21 @@ export function MultiCombobox({
                 setOpen(true)
                 return
               }
-              const n = filtered.length
+              const n = rowCount
               if (n === 0) return
-              setActive((i) =>
-                e.key === 'ArrowDown' ? (i + 1 + n) % n : i <= 0 ? n - 1 : i - 1,
-              )
+              setActive((i) => (e.key === 'ArrowDown' ? (i + 1 + n) % n : i <= 0 ? n - 1 : i - 1))
             }
-            if (open && (e.key === 'Home' || e.key === 'End') && query === '' && filtered.length) {
+            if (open && (e.key === 'Home' || e.key === 'End') && query === '' && rowCount) {
               e.preventDefault()
-              setActive(e.key === 'Home' ? 0 : filtered.length - 1)
+              setActive(e.key === 'Home' ? 0 : rowCount - 1)
             }
             if (e.key === 'Enter') {
-              const opt = active >= 0 ? filtered[active] : filtered.length === 1 ? filtered[0] : undefined
+              if (open && allRow && active === 0) {
+                e.preventDefault()
+                toggleAll()
+                return
+              }
+              const opt = active >= offset ? filtered[active - offset] : filtered.length === 1 ? filtered[0] : undefined
               if (open && opt) {
                 e.preventDefault()
                 toggle(opt)
