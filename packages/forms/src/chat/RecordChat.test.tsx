@@ -581,3 +581,26 @@ describe('Блок согласования: сотрудники отдела (
     expect(within(list).getAllByRole('img', { name: 'Согласовано' })).toHaveLength(1)
   })
 })
+
+describe('RecordChat — переписка из Pyrus (07.12.2026)', () => {
+  it('копия комментария Pyrus: автор из Pyrus с меткой, решение подписью, файлы без копии', async () => {
+    const pyrus = comment({
+      id: 'c-p',
+      author: '00000000-0000-0000-0000-000000000000',
+      body: 'Платим 200 000',
+      author_kind: 'pyrus',
+      meta: {
+        author_name: 'Губанова Анна',
+        changes: ['Согласовано (этап «Утверждение оплаты»)'],
+        missing_files: ['счёт.pdf'],
+      },
+    })
+    const { api } = fakeApi(baseFeed({ comments: [pyrus] }))
+    render(<RecordChat api={api} formId="f1" recordId="r1" staff={staff} canWrite />)
+    const msg = await screen.findByRole('article', { name: 'Сообщение из Pyrus: Губанова Анна' })
+    expect(within(msg).getByText('Pyrus')).toBeInTheDocument()
+    expect(within(msg).getByText('Платим 200 000')).toBeInTheDocument()
+    expect(within(msg).getByText('Согласовано (этап «Утверждение оплаты»)')).toBeInTheDocument()
+    expect(within(msg).getByText(/Файлы есть только в Pyrus: счёт\.pdf/)).toBeInTheDocument()
+  })
+})
