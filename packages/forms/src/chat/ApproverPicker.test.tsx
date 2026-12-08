@@ -67,4 +67,35 @@ describe('ApproverPicker — согласующие этапа (17.11.2026)', ()
     expect(screen.getByRole('option', { name: /Бухгалтерия/ })).toHaveTextContent('Читают все сотрудники отдела')
     expect(screen.queryByRole('option', { name: /Юристы/ })).toBeNull()
   })
+
+  it('«Ответственный» записи — первым в «Сотрудниках», плашкой со своей подписью (08.12.2026)', async () => {
+    const user = userEvent.setup()
+    function WithRole() {
+      const [values, setValues] = useState<string[]>([])
+      return (
+        <>
+          <ApproverPicker staff={staff} values={values} onChange={setValues} ariaLabel="Этап 1" responsible />
+          <output data-testid="values">{values.join(',')}</output>
+        </>
+      )
+    }
+    render(<WithRole />)
+    await user.click(screen.getByRole('button', { name: /Согласующий/ }))
+    const options = screen.getAllByRole('option')
+    expect(options[0]).toHaveTextContent('Ответственный')
+    await user.click(options[0])
+    expect(screen.getByTestId('values')).toHaveTextContent('role:responsible')
+    expect(screen.getByText('Ответственный записи')).toBeInTheDocument()
+    // Уже выбран — в списке его больше нет.
+    await user.click(screen.getByRole('button', { name: /Согласующий/ }))
+    expect(screen.queryByRole('option', { name: /^Ответственный/ })).toBeNull()
+    expect(staffIndex(staff).name('role:responsible')).toBe('Ответственный (не назначен)')
+  })
+
+  it('без флага «Ответственного» нет', async () => {
+    const user = userEvent.setup()
+    render(<Host />)
+    await user.click(screen.getByRole('button', { name: /Согласующий/ }))
+    expect(screen.queryByRole('option', { name: /^Ответственный/ })).toBeNull()
+  })
 })

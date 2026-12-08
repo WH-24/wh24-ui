@@ -61,6 +61,13 @@ export function deptOf(id: string): string {
   return id.startsWith(DEPT_PREFIX) ? id.slice(DEPT_PREFIX.length) : ''
 }
 
+/**
+ * Согласующий «Ответственный» (forms-api с 08.12.2026): этап решает тот, кто
+ * указан в поле «Ответственный» записи. В маршруте записи сервер подставляет
+ * вместо ключа самого сотрудника; ключ остаётся, пока ответственного нет.
+ */
+export const RESPONSIBLE = 'role:responsible'
+
 /** Сотрудники по id и по учётке IAM; согласующий-отдел — по справочнику отделов. */
 export function staffIndex(staff: OrgOption[], departments: OrgOption[] = []) {
   const byId = new Map(staff.map((s) => [s.id, s]))
@@ -70,6 +77,7 @@ export function staffIndex(staff: OrgOption[], departments: OrgOption[] = []) {
     // Согласующий-отдел — «отдел «…»»: в ленте «за отдел «Бухгалтерия»».
     name: (id: string | null | undefined) => {
       if (!id) return '—'
+      if (id === RESPONSIBLE) return 'Ответственный (не назначен)'
       const dept = deptOf(id)
       if (dept) return `отдел «${depts.get(dept) ?? 'без названия'}»`
       return byId.get(id)?.label ?? 'Сотрудник'

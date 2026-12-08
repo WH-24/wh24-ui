@@ -125,6 +125,7 @@ export function RouteBar({
                 departments={departments}
                 values={s.approvers}
                 onChange={(v) => patch(s.key, { approvers: v })}
+                responsible
               />
               <span className={styles.rowBtns}>
                 <button
