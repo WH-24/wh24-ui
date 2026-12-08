@@ -1366,3 +1366,49 @@ describe("FormRecordEditor — «Заполнить из счёта» (29.11.202
     });
   });
 });
+
+describe("FormRecordEditor — «Заполнить из файла (ИИ)» (08.12.2026)", () => {
+  it("кнопка у поля с ai_fill: только пустые поля, подсказка «из файла (ИИ)»", async () => {
+    const user = userEvent.setup();
+    const { api } = mockApi();
+    const upload = vi.fn(async () => ({
+      id: "file-2",
+      record_id: "",
+      field_id: "doc",
+      name: "договор.pdf",
+      size: 3,
+      mime: "application/pdf",
+      uploaded_by: "u1",
+      uploaded_at: "2026-12-08T10:00:00Z",
+      deleted_at: null,
+    }));
+    const aiExtract = vi.fn(async () => ({
+      values: { name: "Из договора", sum: 450000 },
+      notes: [],
+      source: "cloud",
+    }));
+    (api as unknown as { uploads: unknown }).uploads = { upload, fileUrl: vi.fn() };
+    (api as unknown as { aiFill: unknown }).aiFill = { extract: aiExtract };
+    const withFile: SchemaDocument = {
+      ...schema,
+      fields: [
+        ...schema.fields,
+        f({ id: "sum", type: "money", label: "Сумма" }),
+        f({ id: "doc", type: "file", label: "Договор", config: { ai_fill: true } }),
+      ],
+    };
+    const { container } = render(
+      <FormRecordEditor form={form} schema={withFile} api={api} onSaved={vi.fn()} onCancel={vi.fn()} />,
+    );
+    expect(screen.queryByRole("button", { name: /Заполнить из файла/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Заполнить из счёта/ })).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText("Название*"), "Мой текст");
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    await user.upload(input, new File(["abc"], "договор.pdf", { type: "application/pdf" }));
+    await user.click(await screen.findByRole("button", { name: /Заполнить из файла \(ИИ\)/ }));
+    await waitFor(() => expect(aiExtract).toHaveBeenCalledWith("form-1", "file-2", undefined));
+    expect(await screen.findByText(/Из файла заполнено полей: 1/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Заполнено из файла \(ИИ\)/).length).toBeGreaterThan(0);
+    expect((screen.getByLabelText("Название*") as HTMLInputElement).value).toBe("Мой текст");
+  });
+});
