@@ -180,7 +180,14 @@ export function FormRecordEditor({
             ? await api.aiFill.extract(form.id, fileId, record?.id)
             : await api.invoice.extract(form.id, fileId, record?.id)
         const cur = valuesRef.current
-        const filled = Object.keys(res.values).filter((id) => isBlank(cur[id]))
+        // Только живые поля этой формы, которые человек правит сам: файлы,
+        // вычисляемые и поля-ссылки ответ разбора не трогает (ревью 08.12.2026).
+        const fillable = new Set(
+          schema.fields
+            .filter((x) => !x.archived && !['file', 'formula', 'lookup', 'note', 'section', 'table'].includes(x.type))
+            .map((x) => x.id),
+        )
+        const filled = Object.keys(res.values).filter((id) => fillable.has(id) && id !== field.id && isBlank(cur[id]))
         if (filled.length) {
           setValues((prev) => {
             const next = { ...prev }
@@ -202,7 +209,7 @@ export function FormRecordEditor({
         setExtracting(undefined)
       }
     },
-    [api, form.id, record?.id],
+    [api, form.id, record?.id, schema],
   )
 
   // ─── Файлы ───
