@@ -142,6 +142,8 @@ export interface UpdateFormBody {
   readers?: string[]
   /** Руководители формы — см. Form.heads. */
   heads?: string[]
+  /** Инициаторы формы — см. Form.initiators. */
+  initiators?: string[]
   /** Выключатель маршрута согласования — см. Form.route_enabled. */
   route_enabled?: boolean
   /**
