@@ -12,7 +12,7 @@ import { useMemo, useState } from 'react'
 import { Avatar, DirectoryPicker, Icon, type DirectoryTab } from '@wowhaus-24/ui-react'
 
 import type { OrgOption } from '../types.js'
-import { DEPT_PREFIX, deptOf } from './logic.js'
+import { DEPT_PREFIX, RESPONSIBLE, deptOf } from './logic.js'
 import styles from './chat.module.css'
 
 export function ApproverPicker({
@@ -24,6 +24,7 @@ export function ApproverPicker({
   addLabel = 'Согласующий',
   deptSubtitle = 'Решает любой сотрудник отдела',
   pickable,
+  responsible = false,
 }: {
   staff: OrgOption[]
   departments?: OrgOption[]
@@ -36,6 +37,8 @@ export function ApproverPicker({
   deptSubtitle?: string
   /** Какие варианты можно выбрать; уже выбранные показываются всегда. */
   pickable?: (option: OrgOption, kind: 'people' | 'depts') => boolean
+  /** Предлагать «Ответственного» записи первым в «Сотрудниках» (этапы маршрута). */
+  responsible?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -49,15 +52,32 @@ export function ApproverPicker({
         key: 'people',
         label: 'Сотрудники',
         icon: <Icon name="users" size={14} />,
-        items: staff
-          .filter((s) => !taken.has(s.id) && (!pickable || pickable(s, 'people')))
-          .map((s) => ({
-            id: s.id,
-            title: s.label,
-            subtitle: s.hint || undefined,
-            keywords: s.hint || undefined,
-            avatar: <Avatar name={s.label} src={s.photo || null} size={28} />,
-          })),
+        items: [
+          ...(responsible && !taken.has(RESPONSIBLE)
+            ? [
+                {
+                  id: RESPONSIBLE,
+                  title: 'Ответственный',
+                  subtitle: 'Тот, кто указан в поле «Ответственный» записи',
+                  keywords: 'ответственный записи',
+                  avatar: (
+                    <span className={`${styles.deptMark} ${styles.deptMarkLg}`} aria-hidden="true">
+                      <Icon name="flag" size={15} />
+                    </span>
+                  ),
+                },
+              ]
+            : []),
+          ...staff
+            .filter((s) => !taken.has(s.id) && (!pickable || pickable(s, 'people')))
+            .map((s) => ({
+              id: s.id,
+              title: s.label,
+              subtitle: s.hint || undefined,
+              keywords: s.hint || undefined,
+              avatar: <Avatar name={s.label} src={s.photo || null} size={28} />,
+            })),
+        ],
         emptyText: 'Все уже добавлены',
       },
       {
@@ -79,7 +99,7 @@ export function ApproverPicker({
         emptyText: departments.length ? 'Все отделы уже добавлены' : 'Справочник отделов недоступен',
       },
     ]
-  }, [staff, departments, values, deptSubtitle, pickable])
+  }, [staff, departments, values, deptSubtitle, pickable, responsible])
 
   const close = () => {
     setOpen(false)
@@ -90,10 +110,19 @@ export function ApproverPicker({
     <div className={styles.approverPicker} role="group" aria-label={ariaLabel}>
       {values.map((id) => {
         const dept = deptOf(id)
-        const label = dept ? (depts.get(dept)?.label ?? 'Отдел') : (people.get(id)?.label ?? 'Сотрудник')
+        const role = id === RESPONSIBLE
+        const label = role
+          ? 'Ответственный записи'
+          : dept
+            ? (depts.get(dept)?.label ?? 'Отдел')
+            : (people.get(id)?.label ?? 'Сотрудник')
         return (
           <span key={id} className={styles.approverChip}>
-            {dept ? (
+            {role ? (
+              <span className={styles.deptMark} aria-hidden="true">
+                <Icon name="flag" size={12} />
+              </span>
+            ) : dept ? (
               <span className={styles.deptMark} aria-hidden="true">
                 <Icon name="folder" size={12} />
               </span>
