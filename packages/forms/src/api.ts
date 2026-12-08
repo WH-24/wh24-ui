@@ -14,6 +14,7 @@ import type {
   CatalogItem,
   FileUrl,
   InvoiceExtractResult,
+  AIFillResult,
   CardDecisionBody,
   CardEntity,
   CardLink,
@@ -508,6 +509,19 @@ export function createFormsApi(opts: FormsApiOptions) {
           recordId
             ? `/forms/${seg(formId)}/records/${seg(recordId)}/invoice/${seg(fileId)}`
             : `/forms/${seg(formId)}/invoice/uploads/${seg(fileId)}`,
+        ),
+    },
+    aiFill: {
+      /**
+       * «ИИ-обработка» файла (08.12.2026): значения для полей формы по
+       * документу. Ничего не сохраняет. recordId — файл уже в записи.
+       */
+      extract: (formId: string, fileId: string, recordId?: string) =>
+        request<AIFillResult>(
+          'POST',
+          recordId
+            ? `/forms/${seg(formId)}/records/${seg(recordId)}/ai-fill/${seg(fileId)}`
+            : `/forms/${seg(formId)}/ai-fill/uploads/${seg(fileId)}`,
         ),
     },
     uploads: {

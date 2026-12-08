@@ -302,6 +302,18 @@ export interface FileConfig {
   max_files?: number;
   /** «Заполнить из счёта» (29.11.2026): куда раскладывать реквизиты счёта (id полей). */
   invoice?: InvoiceTargets;
+  /**
+   * «ИИ-обработка» (forms-api с 08.12.2026): по кнопке нейросеть читает файл и
+   * предлагает значения для полей формы по их названиям.
+   */
+  ai_fill?: boolean;
+}
+
+/** Ответ «ИИ-обработки» файла: значения полей (id → значение) и пояснения. */
+export interface AIFillResult {
+  values: Record<string, unknown>;
+  notes?: string[];
+  source?: string;
 }
 
 /** Поля формы под реквизиты счёта (schema.InvoiceTargets). */

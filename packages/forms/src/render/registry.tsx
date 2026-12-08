@@ -75,12 +75,16 @@ export interface RenderContext extends FormatContext {
    * поставить найденное в пустые поля. Нет — кнопки нет.
    */
   onExtractInvoice?: (field: Field, fileId: string) => void
+  /** «ИИ-обработка» (08.12.2026): заполнить пустые поля формы по файлу поля с config.ai_fill. */
+  onAIFill?: (field: Field, fileId: string) => void
   /** Идёт разбор счёта этого поля — кнопка «Разбираю счёт…». */
   extractingField?: string
   /** Итог разбора счёта — показывается под кнопкой поля fieldId. */
   invoiceNote?: { fieldId: string; text: string; tone: 'warn' | 'ok' }
   /** Поля, заполненные из счёта и ещё не тронутые человеком: подсказка под полем. */
   autoFilled?: ReadonlySet<string>
+  /** Откуда заполнены поля autoFilled (по умолчанию — «из счёта»). */
+  autoFilledFrom?: string
   /**
    * Выбор контактов реестра ОУП для поля «Контакт»: карточки, поиск, создание.
    * Реестр живёт в портале, не здесь — без этого компонента поле только
@@ -793,6 +797,7 @@ const file: FieldRenderer = {
     const ids = Array.isArray(value) ? value.map(String) : []
     const invoice = (field.config as FileConfig | undefined)?.invoice
     const canExtract = Boolean(invoice && ctx.onExtractInvoice && ids.length && !disabled)
+    const canAIFill = Boolean((field.config as FileConfig | undefined)?.ai_fill && ctx.onAIFill && ids.length && !disabled)
     const busy = ctx.extractingField === field.id
     const drop = (
       <FileDrop
@@ -810,19 +815,34 @@ const file: FieldRenderer = {
         }
       />
     )
-    if (!canExtract) return drop
+    if (!canExtract && !canAIFill) return drop
+    const last = ids[ids.length - 1]!
     return (
       <div className={styles.fileWithAction}>
         {drop}
-        <button
-          type="button"
-          className={styles.invoiceBtn}
-          disabled={busy}
-          onClick={() => ctx.onExtractInvoice!(field, ids[ids.length - 1]!)}
-        >
-          <Icon name="sparkles" size={14} />
-          {busy ? 'Разбираю счёт…' : 'Заполнить из счёта'}
-        </button>
+        {canExtract && (
+          <button
+            type="button"
+            className={styles.invoiceBtn}
+            disabled={busy}
+            onClick={() => ctx.onExtractInvoice!(field, last)}
+          >
+            <Icon name="sparkles" size={14} />
+            {busy ? 'Разбираю…' : 'Заполнить из счёта'}
+          </button>
+        )}
+        {canAIFill && (
+          <button
+            type="button"
+            className={styles.invoiceBtn}
+            disabled={busy}
+            title="ИИ прочитает последний файл и заполнит пустые поля формы"
+            onClick={() => ctx.onAIFill!(field, last)}
+          >
+            <Icon name="sparkles" size={14} />
+            {busy ? 'Разбираю…' : 'Заполнить из файла (ИИ)'}
+          </button>
+        )}
         {ctx.invoiceNote?.fieldId === field.id && (
           <div className={styles.invoiceNote} data-tone={ctx.invoiceNote.tone} role="status">
             {ctx.invoiceNote.text}

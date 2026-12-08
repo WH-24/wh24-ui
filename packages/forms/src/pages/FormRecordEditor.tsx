@@ -47,7 +47,7 @@ export interface FormRecordEditorProps {
   recordSchema?: SchemaDocument
   ctx?: Omit<
     RenderContext,
-    'onUploadFiles' | 'onRemoveFile' | 'onOpenFile' | 'onExtractInvoice' | 'extractingField' | 'autoFilled' | 'invoiceNote'
+    'onUploadFiles' | 'onRemoveFile' | 'onOpenFile' | 'onExtractInvoice' | 'onAIFill' | 'extractingField' | 'autoFilled' | 'autoFilledFrom' | 'invoiceNote'
   >
   /** Метаданные уже прикреплённых файлов (имена, размеры). */
   filesById?: Record<string, FormFile>
@@ -122,6 +122,7 @@ export function FormRecordEditor({
   const [files, setFiles] = useState<Record<string, FormFile>>(initialFiles ?? {})
   const [extracting, setExtracting] = useState<string | undefined>()
   const [autoFilled, setAutoFilled] = useState<ReadonlySet<string>>(new Set())
+  const [autoFilledFrom, setAutoFilledFrom] = useState('из счёта')
   const [invoiceNote, setInvoiceNote] = useState<{ fieldId: string; text: string; tone: 'warn' | 'ok' } | null>(null)
 
   const titleField: Field | undefined = schema.fields.find((f) => f.id === schema.title_field)
@@ -169,11 +170,15 @@ export function FormRecordEditor({
   const valuesRef = useRef(values)
   valuesRef.current = values
   const extractInvoice = useCallback(
-    async (field: Field, fileId: string) => {
+    async (field: Field, fileId: string, kind: 'invoice' | 'ai' = 'invoice') => {
       setExtracting(field.id)
       setInvoiceNote(null)
+      const what = kind === 'ai' ? 'файла' : 'счёта'
       try {
-        const res = await api.invoice.extract(form.id, fileId, record?.id)
+        const res =
+          kind === 'ai'
+            ? await api.aiFill.extract(form.id, fileId, record?.id)
+            : await api.invoice.extract(form.id, fileId, record?.id)
         const cur = valuesRef.current
         const filled = Object.keys(res.values).filter((id) => isBlank(cur[id]))
         if (filled.length) {
@@ -183,14 +188,16 @@ export function FormRecordEditor({
             return next
           })
           setAutoFilled((prev) => new Set([...prev, ...filled]))
+          setAutoFilledFrom(kind === 'ai' ? 'из файла (ИИ)' : 'из счёта')
         }
         const notes = res.notes ?? []
         const head = filled.length
-          ? `Из счёта заполнено полей: ${filled.length}. Проверьте их перед сохранением.`
-          : 'Из счёта ничего не добавлено: найденные поля уже заполнены или в счёте их нет.'
+          ? `Из ${what} заполнено полей: ${filled.length}. Проверьте их перед сохранением.`
+          : `Из ${what} ничего не добавлено: найденные поля уже заполнены или в документе их нет.`
         setInvoiceNote({ fieldId: field.id, text: [head, ...notes].join(' '), tone: notes.length || !filled.length ? 'warn' : 'ok' })
       } catch (e) {
-        setInvoiceNote({ fieldId: field.id, text: `Счёт не разобран: ${describeError(e).text}`, tone: 'warn' })
+        const fail = kind === 'ai' ? 'Файл не разобран' : 'Счёт не разобран'
+        setInvoiceNote({ fieldId: field.id, text: `${fail}: ${describeError(e).text}`, tone: 'warn' })
       } finally {
         setExtracting(undefined)
       }
@@ -250,8 +257,10 @@ export function FormRecordEditor({
     onRemoveFile: removeFile,
     onOpenFile: openFile,
     onExtractInvoice: (field, fileId) => void extractInvoice(field, fileId),
+    onAIFill: (field, fileId) => void extractInvoice(field, fileId, 'ai'),
     extractingField: extracting,
     autoFilled,
+    autoFilledFrom,
     invoiceNote: invoiceNote ?? undefined,
   }
 

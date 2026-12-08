@@ -209,7 +209,7 @@ export function FormRenderer({
         hint={
           mode === 'edit' && !forceView
             ? ctx?.autoFilled?.has(f.id)
-              ? 'Заполнено из счёта — проверьте'
+              ? `Заполнено ${ctx.autoFilledFrom ?? 'из счёта'} — проверьте`
               : f.hint
             : undefined
         }
